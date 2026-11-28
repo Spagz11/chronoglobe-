@@ -6,20 +6,21 @@
 <title>Chronoglobe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=EB+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
 <style>
 /* VOICE: calm, confident, a tool you just use, like a map app
    IDEA: a globe in space with a time dial; scrub the dial, the world redraws
    PICTURE: the full-bleed satellite globe itself, edge to edge
-   COLOUR and TYPE: deep space navy, Blue Marble earth, atlas tints or flags; Figtree UI, EB Garamond map labels
+   COLOUR and TYPE: deep space navy, satellite earth, atlas tints or flags; Figtree UI, EB Garamond map labels
    LAYOUT: floating search top-left, controls and layers right, timeline card along the bottom */
 :root{color-scheme:light dark;--panel:light-dark(#ffffffee,#161b26ee);--ink:light-dark(#141821,#eef1f6);--mute:light-dark(#5b6372,#9aa3b2);--line:light-dark(#e3e6ec,#2a3140);--accent:#1a73e8;--accent2:light-dark(#e8f0fe,#1d2f4f);--seg:light-dark(#f1f3f6,#222a38);--shadow:0 2px 6px #0003,0 8px 24px #0002}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:radial-gradient(ellipse at 50% 40%,#132038 0%,#070b14 70%);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-canvas.layer{position:fixed;inset:0;width:100%;height:100%;display:block}
-#map{touch-action:none;cursor:grab}#map.drag{cursor:grabbing}
-#sat{pointer-events:none}
+canvas.layer{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#map{position:fixed;inset:0}
+#map .maplibregl-canvas{outline:none}
 .card{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;box-shadow:var(--shadow)}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
@@ -40,6 +41,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #info .x{position:absolute;right:8px;top:8px;border:0;background:none;width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--mute)}
 #info p{margin:4px 0;color:var(--mute);font-size:14px}
 #info p b{color:var(--ink);font-weight:600}
+#info p.src{font-size:12px}
+#info p.src a{color:inherit}
 #info .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
 .pill.solid{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -48,7 +51,6 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #ctl .grp>button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;font-size:22px;font-weight:500}
 #ctl .grp>button+button{border-top:1px solid var(--line)}
 #ctl .grp>button:hover{background:var(--accent2)}
-#ctl .lbl{font-size:11px;font-weight:700}
 #layers{display:none;padding:12px;width:244px}
 #layers h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--mute)}
 #layers .seg{width:100%;margin-bottom:12px}#layers .seg button{flex:1}
@@ -81,15 +83,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 #foot{display:flex;justify-content:space-between;gap:4px 10px;font-size:12px;color:var(--mute);flex-wrap:wrap;margin-top:8px}
 #foot a{color:inherit}
 #tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:13px;z-index:7;display:none;max-width:260px}
-#load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);color:#cfd8e8;font-weight:600;z-index:3;pointer-events:none}
+#load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);color:#cfd8e8;font-weight:600;z-index:3;pointer-events:none;text-align:center;max-width:calc(100% - 32px)}
 #busy{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:16px;font-size:13px;display:none}
-@media(max-width:700px){#go,.olbl,#foot .k,.lg{display:none}#tl{padding:10px 10px 8px;bottom:8px;width:calc(100% - 16px)}#ticks span.m{display:none}#opts{gap:6px}.seg button{min-width:34px;padding:0 8px}#top{top:8px;left:8px}#ctl{top:8px;right:8px}}
+@media(max-width:700px){#go,.olbl,#foot .k,.lg{display:none}#tl{padding:10px 10px 8px;bottom:8px;width:calc(100% - 16px)}#ticks span.m{display:none}#opts{gap:6px}.seg button{min-width:34px;padding:0 8px}#top{top:8px;left:8px}#ctl{top:8px;right:8px}#busy{top:62px}}
 @media(max-width:380px){#prev,#next{display:none}}
 </style>
 </head>
 <body>
-<canvas id="sat" class="layer" aria-hidden="true"></canvas>
-<canvas id="map" class="layer" aria-label="Interactive historical world map. Drag to move, scroll to zoom."></canvas>
+<canvas id="stars" class="layer" aria-hidden="true"></canvas>
+<div id="map" aria-label="Interactive historical world map. Drag to move, pinch or scroll to zoom."></div>
+<canvas id="ov" class="layer" aria-hidden="true"></canvas>
 <div id="load">Loading the world…</div>
 <div id="busy" class="card">Loading borders…</div>
 
@@ -112,6 +115,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <h3>View</h3><div class="seg" id="projSeg"><button data-v="globe">Globe</button><button data-v="flat">Flat</button></div>
     <label><input type="checkbox" id="capChk" checked> Capitals</label>
     <label><input type="checkbox" id="lblChk" checked> Names</label>
+    <label><input type="checkbox" id="wdChk" checked> Capitals &amp; flags from Wikidata</label>
   </div>
   <div class="grp card"><button id="home" aria-label="Reset view" title="Reset view"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
 </div>
@@ -132,15 +136,16 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <span class="olbl">Speed</span>
     <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v="900">Slow</button><button data-v="400">Med</button><button data-v="150">Fast</button></div>
   </div>
-  <div id="foot"><span><span class="lg">Borders: </span><a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener">CShapes 2.0</a> (1886–2019, exact dates) · <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> (CC BY 4.0) · <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a><span class="lg"> · capitals: CShapes, peacesciencer · imagery: NASA Blue Marble · all simplified for display</span></span><span class="k">Drag · scroll to zoom · ← → step · space plays</span></div>
+  <div id="foot"><span><span class="lg">Borders: </span><a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener">CShapes 2.0</a> (1886–2019, exact dates) · <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> (CC BY 4.0) · <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> · imagery <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">© Esri</a>, Maxar, Earthstar Geographics · <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a><span class="lg"> (capitals &amp; flags before 1816, CC0) · flags: Wikimedia Commons · capitals: CShapes, peacesciencer · borders simplified for display · map: <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a></span></span><span class="k">Drag · scroll to zoom · right-drag tilts · ← → step · space plays</span></div>
 </div>
 <div id="tip" class="card"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/maplibre-gl.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const cv=$('map'),ctx=cv.getContext('2d'),sat=$('sat');
+const ov=$('ov'),ctx=ov.getContext('2d');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const fy=y=>y<0?(-y).toLocaleString('en-US')+' BCE':y+' CE';
@@ -157,52 +162,16 @@ const BP=[[0,-123000],[4,-10000],[10,-3400],[30,-500],[58,1500],[78,1886],[100,2
 function posToYear(p){p/=100;for(let i=1;i<BP.length;i++)if(p<=BP[i][0])return Math.round(BP[i-1][1]+(p-BP[i-1][0])/(BP[i][0]-BP[i-1][0])*(BP[i][1]-BP[i-1][1]));return MAXY}
 function yearToPos(y){for(let i=1;i<BP.length;i++)if(y<=BP[i][1])return 100*(BP[i-1][0]+(y-BP[i-1][1])/(BP[i][1]-BP[i-1][1])*(BP[i][0]-BP[i-1][0]));return 10000}
 
-let featByName=new Map(),W=0,H=0,DPR=1,chunks=[],NM=[],land=null,feats=[],conts=[],rels=[],CAPS=[],caps=[];
+/* Satellite imagery: Esri World Imagery (no key needed; attribution required, shown in the footer). */
+const SAT_TILES='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+
+let featByName=new Map(),contByName=new Map(),W=0,H=0,DPR=1,chunks=[],NM=[],landFC=null,feats=[],conts=[],rels=[],CAPS=[],caps=[];
 const cache=new Map();
 let date={y:1914,m:6,d:28},unit='day',ystep=1,speed=400,shownK=null;
-let view={lon:15,lat:30,k:1},flat=false,base='sat',fill='colour',showLabels=true,showCaps=true,sel=null,hover=null,playing=null,anim=null;
-let proj,path;
+let flat=false,base='sat',fill='colour',showLabels=true,showCaps=true,useWD=true,sel=null,hover=null,playing=null;
+let map=null,mapReady=false,satFail=0,satOK=false;
 const dkey=()=>K(date.y,date.m+1,date.d);
-const baseScale=()=>flat?Math.min(W/6.3,H/3.6):Math.min(W,H)*0.42;
-function setProj(){
-  if(flat){proj=d3.geoMercator().rotate([-view.lon,0]).scale(baseScale()*view.k).translate([W/2,H/2]);const y=proj([view.lon,view.lat])[1];proj.translate([W/2,H/2+(H/2-y)])}
-  else proj=d3.geoOrthographic().rotate([-view.lon,-view.lat]).scale(baseScale()*view.k).translate([W/2,H*.44]).clipAngle(90);
-  path=d3.geoPath(proj,ctx);
-}
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;sat.width=W*DPR;sat.height=H*DPR;draw()}
-
-/* ---------- satellite layer (WebGL, NASA Blue Marble) ---------- */
-let gl=null,glp=null,glTex=null,satReady=false;
-function initGL(img){
-  try{gl=sat.getContext('webgl',{premultipliedAlpha:false,alpha:true})}catch(e){gl=null}
-  if(!gl)return false;
-  const vs=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
-  const fs=`precision highp float;uniform sampler2D t;uniform vec2 res;uniform float mode;uniform vec2 ctr;uniform float sc;uniform vec2 tr;
-  const float PI=3.14159265359;
-  void main(){vec2 p=vec2(gl_FragCoord.x,res.y-gl_FragCoord.y);float lon,lat,shade=1.;
-   if(mode<.5){float x=(p.x-tr.x)/sc,y=-(p.y-tr.y)/sc,rho=length(vec2(x,y));if(rho>1.){gl_FragColor=vec4(0.);return;}
-    float c=asin(rho),sc_=sin(c),cc=cos(c);lat=asin(cc*sin(ctr.y)+(rho>0.?y*sc_*cos(ctr.y)/rho:0.));
-    lon=ctr.x+atan(x*sc_,rho*cc*cos(ctr.y)-y*sc_*sin(ctr.y));shade=.55+.45*pow(cc,.5);}
-   else{lon=ctr.x+(p.x-tr.x)/sc;lat=2.*atan(exp((tr.y-p.y)/sc))-PI/2.;}
-   vec2 uv=vec2(lon/(2.*PI)+.5,.5-lat/PI);vec3 col=texture2D(t,uv).rgb*shade;gl_FragColor=vec4(col,1.);}`;
-  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
-  glp=gl.createProgram();gl.attachShader(glp,sh(gl.VERTEX_SHADER,vs));gl.attachShader(glp,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(glp);
-  if(!gl.getProgramParameter(glp,gl.LINK_STATUS))return false;
-  gl.useProgram(glp);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-  const loc=gl.getAttribLocation(glp,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
-  glTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,glTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);
-  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  return true;
-}
-function drawSat(){
-  if(!gl||!satReady)return;
-  gl.viewport(0,0,sat.width,sat.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  if(base!=='sat')return;
-  const u=n=>gl.getUniformLocation(glp,n),[tx,ty]=proj.translate(),r=Math.PI/180;
-  gl.uniform2f(u('res'),sat.width,sat.height);gl.uniform1f(u('mode'),flat?1:0);gl.uniform2f(u('ctr'),view.lon*r,(flat?0:view.lat)*r);
-  gl.uniform1f(u('sc'),proj.scale()*DPR);gl.uniform2f(u('tr'),tx*DPR,ty*DPR);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-}
+const EMPTY={type:'FeatureCollection',features:[]};
 
 /* ---------- data ---------- */
 function decRing(a){const r=[[a[0]/200,a[1]/200]];let x=a[0],y=a[1];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([x/200,y/200])}return r}
@@ -212,7 +181,7 @@ function prepRow(row){
   const geo={type:'MultiPolygon',coordinates:polys};
   let best=polys[0],ba=-1;for(const p of polys){const a=d3.geoArea({type:'Polygon',coordinates:p});if(a>ba){ba=a;best=p}}
   const N=NM[row.i],own=row.o!=null?NM[row.o][0]:'';
-  return {id:row.i,n:N[0],k:N[1],m:N[2],o:own,st:row.st||'',fl:row.fl||'',f:row.f,t:row.t,geo,bounds:d3.geoBounds(geo),lp:d3.geoCentroid({type:'Polygon',coordinates:best}),la:ba,area:d3.geoArea(geo),col:colorOf(own||N[2]||N[0])};
+  return {id:row.i,n:N[0],k:N[1],m:N[2],q:N[4]||'',o:own,st:row.st||'',fl:row.fl||'',f:row.f,t:row.t,geo,bounds:d3.geoBounds(geo),lp:d3.geoCentroid({type:'Polygon',coordinates:best}),la:ba,area:d3.geoArea(geo),col:colorOf(own||N[2]||N[0])};
 }
 function chunkOf(y){let i=chunks.findIndex(c=>y>=c[0]&&y<=c[1]);return i<0?(y<chunks[0][0]?0:chunks.length-1):i}
 function loadChunk(i){
@@ -229,71 +198,230 @@ async function showDate(force){
   done=true;$('busy').style.display='none';if(reqK!==k)return;
   const act=rows.filter(r=>r.f<=k&&r.t>=k);
   feats=act.filter(r=>r.k==='p').sort((a,b)=>b.area-a.area);conts=act.filter(r=>r.k==='c');rels=act.filter(r=>r.k==='r');
-  caps=CAPS.filter(c=>c[4]<=k&&c[5]>=k);featByName=new Map(feats.map(f=>[f.n,f]));
-  shownK=k;$('load').style.display='none';
-  if(sel){const m=act.find(f=>f.n===sel.n);sel=m||null;if(m)showInfo(m);else closeInfo()}
-  hover=null;updateSub();draw();
+  featByName=new Map(feats.map(f=>[f.n,f]));contByName=new Map(conts.map(f=>[f.n,f]));
+  shownK=k;
+  if(sel){const m=act.find(f=>f.n===sel.n);sel=m||null;if(!m)closeInfo()}
+  hover=null;refresh();
+  wdRequest();
   loadChunk(ci+1);if(ci>0)loadChunk(ci-1);
+}
+/* Everything that depends on the date + Wikidata results: capitals list, flags, map data, info card. */
+function refresh(){
+  const k=shownK;if(k==null)return;
+  caps=CAPS.filter(c=>c[4]<=k&&c[5]>=k);
+  if(useWD){const have=new Set(caps.map(c=>c[3]));
+    for(const f of [...feats,...conts]){if(!f.q||have.has(f.n))continue;for(const c of wdCapsAt(f,k)){caps.push(c);have.add(f.n)}}}
+  for(const f of feats){f.wdFlag=null;if(!f.fl&&useWD){const w=wdFlagAt(f,k);if(w){f.wdFlag=w;if(fill==='flag')wdLoadFlag(w)}}}
+  pushData();updateSub();
+  if(sel)showInfo(sel);
 }
 
 /* ---------- flags ---------- */
 let SPR=null,SPI=null;const flagURL=new Map();
-fetch('data/flags.json').then(r=>r.json()).then(j=>{SPI=j;return fetch('data/flags.png')}).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(im=>{SPR=im;redraw()}).catch(()=>{});
+fetch('data/flags.json').then(r=>r.json()).then(j=>{SPI=j;return fetch('data/flags.png')}).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(im=>{SPR=im;addSpriteFlags()}).catch(()=>{});
 function getFlag(c){if(!c||!SPR||!SPI||!SPI[c])return null;const [sx,sy,w,h]=SPI[c];return {im:SPR,sx,sy,w,h}}
 function flagSrc(c){const f=getFlag(c);if(!f)return '';if(!flagURL.has(c)){const k=document.createElement('canvas');k.width=f.w;k.height=f.h;k.getContext('2d').drawImage(f.im,f.sx,f.sy,f.w,f.h,0,0,f.w,f.h);flagURL.set(c,k.toDataURL('image/png'))}return flagURL.get(c)}
+/* A flag becomes a repeating pattern inside a nation's shape. */
+function patternFrom(img,sx,sy,w,h){const PW=96,PH=Math.max(32,Math.round(PW*h/w));const c=document.createElement('canvas');c.width=PW;c.height=PH;const g=c.getContext('2d');g.drawImage(img,sx,sy,w,h,0,0,PW,PH);return g.getImageData(0,0,PW,PH)}
+const patReady=new Set();
+function addSpriteFlags(){if(!SPR||!mapReady)return;for(const c in SPI){const id='f:'+c;if(!map.hasImage(id)){const [sx,sy,w,h]=SPI[c];map.addImage(id,patternFrom(SPR,sx,sy,w,h));patReady.add(id)}}pushData()}
 
-/* ---------- drawing ---------- */
-const stars=[];for(let i=0;i<260;i++)stars.push([Math.random(),Math.random(),Math.random()*1.2+.2,Math.random()*.6+.2]);
-const grat=d3.geoGraticule10();
+/* ---------- Wikidata: capitals (P36) and flags (P41) with their start/end dates ---------- */
+const WD=new Map(),wdQueue=new Set(),wdBusy=new Set();let wdTimer=0,wdErr=0,wdRetry=0;
+const WD_TTL=30*864e5,LS='cg-wd1:';
+try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(LS)){const v=JSON.parse(localStorage.getItem(key));if(v&&Date.now()-v.at<WD_TTL)WD.set(key.slice(LS.length),v)}}}catch(e){}
+function wdSave(q,v){try{localStorage.setItem(LS+q,JSON.stringify(v))}catch(e){}}
+function wdRequest(){
+  if(!useWD)return;
+  for(const f of [...feats,...conts])if(f.q&&!WD.has(f.q)&&!wdBusy.has(f.q))wdQueue.add(f.q);
+  if(wdQueue.size&&!wdTimer&&Date.now()>wdRetry)wdTimer=setTimeout(wdRun,playing?1200:300);
+}
+/* Wikidata's query service writes BCE years astronomically (year 0 = 1 BCE). This app has no year 0, so shift them back by one. */
+function wdTime(v,prec,isEnd){
+  if(!v||prec==null||prec<9)return null; // coarser than a year (decade, century…): too vague to place on a timeline
+  const m=String(v).match(/^(-?)(\d+)-(\d\d)-(\d\d)/);if(!m)return null;
+  let y=+m[2];if(m[1])y=-y;if(y<=0)y-=1;
+  const mo=prec>=10?+m[3]:(isEnd?12:1),d=prec>=11?+m[4]:(isEnd?(prec>=10?[31,29,31,30,31,30,31,31,30,31,30,31][mo-1]:31):1);
+  return K(y,mo,d);
+}
+async function wdRun(){
+  wdTimer=0;const ids=[...wdQueue].slice(0,80);ids.forEach(q=>{wdQueue.delete(q);wdBusy.add(q)});if(!ids.length)return;updateSub();
+  // Written so Wikidata's database looks up our items first (an earlier version timed out).
+  const sparql=`SELECT ?item ?st ?kind ?val ?valLabel ?coord ?s ?sp ?e ?ep WHERE {
+  VALUES ?item { ${ids.map(q=>'wd:'+q).join(' ')} }
+  { ?item p:P36 ?st . ?st ps:P36 ?val ; wikibase:rank ?rank . BIND("cap" AS ?kind) OPTIONAL { ?val wdt:P625 ?coord } }
+  UNION { ?item p:P41 ?st . ?st ps:P41 ?val ; wikibase:rank ?rank . BIND("flag" AS ?kind) }
+  FILTER(?rank != wikibase:DeprecatedRank)
+  OPTIONAL { ?st pqv:P580 ?sv . ?sv wikibase:timeValue ?s ; wikibase:timePrecision ?sp . }
+  OPTIONAL { ?st pqv:P582 ?ev . ?ev wikibase:timeValue ?e ; wikibase:timePrecision ?ep . }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
+}`;
+  try{
+    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(sparql),{headers:{Accept:'application/sparql-results+json'}});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json(),by=new Map(ids.map(q=>[q,{at:Date.now(),cap:new Map(),flag:new Map()}]));
+    for(const b of j.results.bindings){
+      const q=b.item.value.split('/').pop(),o=by.get(q);if(!o)continue;
+      const kind=b.kind.value,st=b.st.value,bag=o[kind];if(bag.has(st)&&kind==='flag')continue;
+      const s=b.s?wdTime(b.s.value,+b.sp.value,false):null,e=b.e?wdTime(b.e.value,+b.ep.value,true):null;
+      const vague=(b.s&&s==null)||(b.e&&e==null);
+      if(kind==='cap'){const c=b.coord&&b.coord.value.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/);const prev=bag.get(st);if(prev&&prev.lon!=null)continue;
+        bag.set(st,{name:b.valLabel?b.valLabel.value:'',qid:b.val.value.split('/').pop(),lon:c?+c[1]:null,lat:c?+c[2]:null,s,e,vague,dated:!!(b.s||b.e)})}
+      else bag.set(st,{file:decodeURIComponent(b.val.value.split('/').pop()).replace(/ /g,'_'),s,e,vague,dated:!!(b.s||b.e)});
+    }
+    for(const [q,o] of by){const v={at:o.at,cap:[...o.cap.values()],flag:[...o.flag.values()]};WD.set(q,v);wdSave(q,v);wdBusy.delete(q)}
+    wdErr=0;
+  }catch(err){ids.forEach(q=>wdBusy.delete(q));wdErr++;wdRetry=Date.now()+Math.min(120e3,10e3*wdErr)}
+  refresh();
+  if(wdQueue.size&&!wdErr)wdTimer=setTimeout(wdRun,400);
+}
+/* Turn a list of dated statements into periods. A statement with only a start ends where the next one starts
+   (or when the nation's record ends); one with only an end starts when the nation's record starts. */
+function periods(list,row){
+  const okd=list.filter(x=>x.dated&&!x.vague);
+  return okd.map(x=>{let s=x.s,e=x.e;
+    if(s==null)s=row[5];
+    if(e==null){const later=okd.filter(y=>y!==x&&y.s!=null&&y.s>s).map(y=>y.s);e=later.length?Math.min(...later)-1:row[6]}
+    return {...x,from:s,to:e}});
+}
+function wdCapsAt(f,k){
+  const v=WD.get(f.q);if(!v||!v.cap.length)return [];const row=NM[f.id];
+  const out=periods(v.cap,row).filter(c=>c.from<=k&&c.to>=k&&c.lon!=null).map(c=>[c.name,c.lon,c.lat,f.n,c.from,c.to,0,{wd:f.q,cq:c.qid,dated:true}]);
+  if(out.length)return out;
+  // A single capital with no dates at all: Wikidata says this was the capital but not when, so it is shown and labelled as such.
+  if(v.cap.length===1&&!v.cap[0].dated&&v.cap[0].lon!=null){const c=v.cap[0];return [[c.name,c.lon,c.lat,f.n,row[5],row[6],0,{wd:f.q,cq:c.qid,dated:false}]]}
+  return [];
+}
+/* Flags are only used when Wikidata gives the dates they were in use: an undated flag could be from the wrong period. */
+function wdFlagAt(f,k){const v=WD.get(f.q);if(!v)return null;const p=periods(v.flag,NM[f.id]).filter(x=>x.from<=k&&x.to>=k);return p.length?p[0]:null}
+/* Wikimedia Commons file → thumbnail URL (Commons stores files under the MD5 of the file name). */
+function md5(str){
+  const s=unescape(encodeURIComponent(str)),n=s.length,nb=((n+8)>>6)+1,w=new Array(nb*16).fill(0);
+  for(let i=0;i<n;i++)w[i>>2]|=s.charCodeAt(i)<<((i%4)*8);w[n>>2]|=0x80<<((n%4)*8);w[nb*16-2]=n*8;
+  const T=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)T[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0;
+  let a0=0x67452301,b0=0xefcdab89|0,c0=0x98badcfe|0,d0=0x10325476;
+  for(let o=0;o<w.length;o+=16){let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){let F,g;
+      if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+      F=(F+A+T[i]+w[o+g])|0;A=D;D=C;C=B;const r=S[(i>>4)*4+(i%4)];B=(B+((F<<r)|(F>>>(32-r))))|0}
+    a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0}
+  return [a0,b0,c0,d0].map(v=>{let h='';for(let j=0;j<4;j++)h+=((v>>>(j*8))&255).toString(16).padStart(2,'0');return h}).join('');
+}
+function commonsThumb(file,px=250){const h=md5(file),e=encodeURIComponent(file);return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0,2)}/${e}/${px}px-${e}${/\.svg$/i.test(file)?'.png':''}`}
+const wdFlagState=new Map(); // file -> 'loading' | 'ok' | 'fail'
+/* Wikimedia briefly refuses bursts of image requests, so load a few flags at a time and retry refused ones. */
+const flagQ=[];let flagActive=0;
+function wdLoadFlag(fw){if(wdFlagState.has(fw.file)||!mapReady)return;wdFlagState.set(fw.file,'loading');flagQ.push({file:fw.file,tries:0});pumpFlags()}
+function pumpFlags(){
+  while(flagActive<2&&flagQ.length){const job=flagQ.shift(),id='w:'+job.file;flagActive++;
+    const img=new Image();img.crossOrigin='anonymous';
+    img.onload=()=>{flagActive--;try{if(!map.hasImage(id))map.addImage(id,patternFrom(img,0,0,img.naturalWidth,img.naturalHeight));patReady.add(id);wdFlagState.set(job.file,'ok');pushData()}catch(e){wdFlagState.set(job.file,'fail')}pumpFlags()};
+    img.onerror=()=>{flagActive--;if(++job.tries<4)setTimeout(()=>{flagQ.push(job);pumpFlags()},5000*2**(job.tries-1));else wdFlagState.set(job.file,'fail');pumpFlags()};
+    img.src=commonsThumb(job.file)}
+}
+
+/* ---------- map (MapLibre GL: real globe + satellite tiles) ---------- */
+function patOf(f){if(f.fl&&patReady.has('f:'+f.fl))return 'f:'+f.fl;if(f.wdFlag&&patReady.has('w:'+f.wdFlag.file))return 'w:'+f.wdFlag.file;return null}
+function pushData(){
+  if(!mapReady)return;
+  const fs=[];let uid=0;
+  for(const f of feats){const p={uid:uid++,n:f.n,k:'p',col:f.col,sub:!!(f.o||f.m)};const pat=patOf(f);if(pat)p.pat=pat;fs.push({type:'Feature',id:p.uid,properties:p,geometry:f.geo})}
+  for(const f of conts)fs.push({type:'Feature',id:uid++,properties:{uid:uid-1,n:f.n,k:'c'},geometry:f.geo});
+  for(const f of rels)fs.push({type:'Feature',id:uid++,properties:{uid:uid-1,n:f.n,k:'r'},geometry:f.geo});
+  map.removeFeatureState({source:'nat'});hoverUid=null;
+  map.getSource('nat').setData({type:'FeatureCollection',features:fs});
+  styleLayers();
+}
+function styleLayers(){
+  if(!mapReady)return;const S=base==='sat';
+  map.setLayoutProperty('sat','visibility',S?'visible':'none');
+  map.setLayoutProperty('land','visibility',S?'none':'visible');
+  map.setPaintProperty('sea','background-color',S?'#0b1a33':'#4f7fad');
+  const lo=S?.38:.82,hi=S?.6:1,hot=['boolean',['feature-state','hot'],false];
+  const isSel=['==',['get','n'],sel?sel.n:'\u0000'];
+  const op=fill==='none'?0:['case',['all',['==',fill,'flag'],['has','pat']],0,['any',hot,isSel],hi,lo];
+  map.setPaintProperty('fill','fill-opacity',op);
+  map.setLayoutProperty('flagfill','visibility',fill==='flag'?'visible':'none');
+  map.setPaintProperty('flagfill','fill-opacity',['case',['any',hot,isSel],S?.95:1,S?.8:.9]);
+  const ink=S?'255,255,255':'40,35,30';
+  map.setPaintProperty('line-p','line-color',['case',['get','sub'],`rgba(${ink},.45)`,`rgba(${ink},.8)`]);
+  map.setPaintProperty('line-c','line-color',`rgba(${ink},.9)`);map.setPaintProperty('line-r','line-color',`rgba(${ink},.7)`);
+  map.setFilter('sel-halo',['all',['==',['get','k'],'p'],isSel]);map.setFilter('sel-line',['all',['==',['get','k'],'p'],isSel]);
+}
+function initialZoom(){return Math.max(0,Math.log2(Math.min(W,H)*0.42*2*Math.PI/512))}
+function tlPad(){const h=$('tl').offsetHeight||170;return {top:Math.min(70,H*.1),bottom:h+12,left:0,right:0}}
+function makeMap(){
+  const style={version:8,projection:{type:'globe'},
+    sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]},
+    sources:{
+      sat:{type:'raster',tiles:[SAT_TILES],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'},
+      land:{type:'geojson',data:landFC||EMPTY},
+      nat:{type:'geojson',data:EMPTY,tolerance:.45}},
+    layers:[
+      {id:'sea',type:'background',paint:{'background-color':'#0b1a33'}},
+      {id:'land',type:'fill',source:'land',layout:{visibility:'none'},paint:{'fill-color':'#e9e4d6','fill-antialias':true}},
+      {id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':150}},
+      {id:'fill',type:'fill',source:'nat',filter:['==',['get','k'],'p'],paint:{'fill-color':['get','col'],'fill-opacity':.38}},
+      {id:'flagfill',type:'fill',source:'nat',filter:['all',['==',['get','k'],'p'],['has','pat']],layout:{visibility:'none'},paint:{'fill-pattern':['get','pat']}},
+      {id:'line-p',type:'line',source:'nat',filter:['==',['get','k'],'p'],layout:{'line-join':'round'},paint:{'line-width':['case',['get','sub'],.6,1]}},
+      {id:'line-c',type:'line',source:'nat',filter:['==',['get','k'],'c'],layout:{'line-join':'round'},paint:{'line-width':1.6}},
+      {id:'line-r',type:'line',source:'nat',filter:['==',['get','k'],'r'],paint:{'line-width':1.2,'line-dasharray':[4,3]}},
+      {id:'sel-halo',type:'line',source:'nat',filter:['==',['get','k'],'none'],layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':4}},
+      {id:'sel-line',type:'line',source:'nat',filter:['==',['get','k'],'none'],layout:{'line-join':'round'},paint:{'line-color':'#1a73e8','line-width':2}}]};
+  map=new maplibregl.Map({container:'map',style,center:[15,30],zoom:initialZoom(),minZoom:0,maxZoom:18.5,attributionControl:false,keyboard:false,
+    renderWorldCopies:true,fadeDuration:0,canvasContextAttributes:{antialias:true}});
+  window.cgMap=map; // handy for debugging in the browser console
+  map.once('style.load',()=>{mapReady=true;map.setPadding(tlPad());addSpriteFlags();refresh();$('load').style.display='none'});
+  map.on('render',redraw);
+  map.on('error',e=>{if(e.sourceId==='sat'||(e.tile&&e.source&&e.source.id==='sat')){satFail++;if(!satOK&&satFail>=6&&base==='sat'){setBaseUI('atlas');base='atlas';styleLayers();note('Satellite photos could not load, so the atlas map is shown.')}}else console.warn('Map:',e.error&&e.error.message)});
+  map.on('sourcedata',e=>{if(e.sourceId==='sat'&&e.tile&&e.tile.state==='loaded')satOK=true});
+  map.on('mousemove',e=>hoverAt(e.point.x,e.point.y));
+  map.on('mouseout',()=>{setHover(null);$('tip').style.display='none'});
+  map.on('click',e=>clickAt(e.point.x,e.point.y));
+  map.on('movestart',e=>{if(e.originalEvent)closeLayers()});
+}
+let hoverUid=null;
+function setHover(f,uid){if(!mapReady)return;if(hoverUid!=null)map.setFeatureState({source:'nat',id:hoverUid},{hot:false});hoverUid=f?uid:null;hover=f;if(hoverUid!=null)map.setFeatureState({source:'nat',id:hoverUid},{hot:true})}
+function note(s){const b=$('busy');b.textContent=s;b.style.display='block';setTimeout(()=>{if(b.textContent===s){b.style.display='none';b.textContent='Loading borders…'}},6000)}
+
+/* ---------- labels and capitals (drawn on a transparent canvas above the map) ---------- */
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;ov.width=W*DPR;ov.height=H*DPR;drawStars();if(map){map.resize();if(mapReady)map.setPadding(tlPad())}redraw()}
+function drawStars(){const s=$('stars'),g=s.getContext('2d');s.width=W*DPR;s.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<260;i++){g.fillStyle=`rgba(255,255,255,${rnd()*.6+.2})`;const r=rnd()*1.2+.2;g.fillRect(rnd()*W,rnd()*H,r,r)}}
+const radiusPx=()=>512*2**map.getZoom()/(2*Math.PI);         // size of the globe on screen, in pixels
+const viewK=()=>radiusPx()/(Math.min(W,H)*0.42);              // 1 = whole globe fits the screen
+function proj(ll){
+  if(!flat){const t=map.transform;
+    if(t&&t.isLocationOccluded){try{if(t.isLocationOccluded(new maplibregl.LngLat(ll[0],ll[1])))return null}catch(e){}}  // behind the globe
+    const c=map.getCenter();if(d3.geoDistance(ll,[c.lng,c.lat])>1.4)return null}
+  const p=map.project(ll);return [p.x,p.y];
+}
 function draw(){
-  if(!W)return;setProj();drawSat();ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  const r=proj.scale(),[cx,cy]=proj.translate(),S=base==='sat'&&satReady;
-  if(!flat){
-    for(const s of stars){ctx.fillStyle=`rgba(255,255,255,${s[3]})`;ctx.fillRect(s[0]*W,s[1]*H,s[2],s[2])}
-    const glow=ctx.createRadialGradient(cx,cy,r*.95,cx,cy,r*1.12);glow.addColorStop(0,'rgba(120,180,255,.45)');glow.addColorStop(1,'rgba(120,180,255,0)');
-    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(cx,cy,r*1.12,0,7);ctx.fill();
-    if(S){ctx.save();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();ctx.restore()}
-    else{const sea=ctx.createRadialGradient(cx-r*.35,cy-r*.35,r*.1,cx,cy,r);sea.addColorStop(0,'#8fb9dc');sea.addColorStop(1,'#4f7fad');ctx.fillStyle=sea;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
-  }else if(!S){ctx.fillStyle='#a9c9e4';ctx.fillRect(0,0,W,H)}
-  ctx.beginPath();path(grat);ctx.strokeStyle=S?'rgba(255,255,255,.12)':'rgba(255,255,255,.18)';ctx.lineWidth=.6;ctx.stroke();
-  if(land&&!S){ctx.beginPath();path(land);ctx.fillStyle='#e9e4d6';ctx.fill();ctx.strokeStyle='#e9e4d6';ctx.lineWidth=1.2;ctx.stroke()}
-  // fills
-  if(fill!=='none')for(const f of feats){
-    const hot=f===hover||f===sel;
-    if(fill==='flag'&&f.fl){const F=getFlag(f.fl);if(F){ctx.save();ctx.beginPath();path(f.geo);ctx.clip();const [[x0,y0],[x1,y1]]=path.bounds(f.geo);const w=x1-x0,h=y1-y0,s=Math.max(w/F.w,h/F.h);
-      ctx.globalAlpha=S?(hot?.95:.8):(hot?1:.9);ctx.drawImage(F.im,F.sx,F.sy,F.w,F.h,x0+(w-F.w*s)/2,y0+(h-F.h*s)/2,F.w*s,F.h*s);ctx.restore();ctx.globalAlpha=1;continue}}
-    ctx.beginPath();path(f.geo);ctx.globalAlpha=S?(hot?.6:.38):(hot?1:.82);ctx.fillStyle=f.col;ctx.fill();
-  }
-  ctx.globalAlpha=1;ctx.lineJoin='round';
-  const ink=S?'rgba(255,255,255,':'rgba(40,35,30,';
-  for(const f of feats){ctx.beginPath();path(f.geo);ctx.strokeStyle=ink+(f.o||f.m?.45:.8)+')';ctx.lineWidth=f.o||f.m?.6:1;ctx.stroke()}
-  for(const c of conts){ctx.beginPath();path(c.geo);ctx.strokeStyle=ink+'.9)';ctx.lineWidth=1.6;ctx.stroke()}
-  if(rels.length){ctx.setLineDash([5,4]);for(const c of rels){ctx.beginPath();path(c.geo);ctx.strokeStyle=ink+'.7)';ctx.lineWidth=1.2;ctx.stroke()}ctx.setLineDash([])}
-  if(sel){ctx.beginPath();path(sel.geo);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#1a73e8';ctx.lineWidth=2;ctx.stroke()}
-  if(!flat&&!S){const sh=ctx.createRadialGradient(cx-r*.3,cy-r*.3,r*.2,cx,cy,r);sh.addColorStop(0,'rgba(255,255,255,.08)');sh.addColorStop(.75,'rgba(0,0,0,0)');sh.addColorStop(1,'rgba(0,10,30,.35)');ctx.fillStyle=sh;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
-  const boxes=[];
+  if(!W||!mapReady)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
+  const S=base==='sat',boxes=[];
   if(showCaps)drawCaps(boxes,S);
   if(showLabels)labels(boxes,S);
 }
-const onFace=ll=>flat||d3.geoDistance(ll,[view.lon,view.lat])<1.5;
 let capPts=[];
 function drawCaps(boxes,S){
-  capPts=[];const big=view.k>=2.2,r2=proj.scale()**2;
-  for(const c of caps){const ll=[c[1],c[2]];if(!onFace(ll))continue;const sf=featByName.get(c[3]);if(view.k<3&&(!sf||sf.la*r2<(W<600?4000:1800)))continue;const p=proj(ll);if(!p||p[0]<-5||p[0]>W+5||p[1]<-5||p[1]>H+5)continue;
-    const dep=c[6]===1;if(dep&&view.k<1.6)continue;
-    capPts.push([p[0],p[1],c]);
-    ctx.beginPath();ctx.arc(p[0],p[1],dep?2.6:3.6,0,7);ctx.fillStyle=dep?'#fff':'#c81e1e';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=dep?'#333':'#fff';ctx.stroke();
+  capPts=[];const k=viewK(),big=k>=2.2,r2=radiusPx()**2;
+  for(const c of caps){const sf=featByName.get(c[3])||contByName.get(c[3]);if(k<3&&(!sf||sf.la*r2<(W<600?4000:1800)))continue;
+    const dep=c[6]===1;if(dep&&k<1.6)continue;
+    const p=proj([c[1],c[2]]);if(!p||p[0]<-5||p[0]>W+5||p[1]<-5||p[1]>H+5)continue;
+    capPts.push([p[0],p[1],c]);const wd=!!c[7];
+    ctx.beginPath();ctx.arc(p[0],p[1],dep?2.6:3.6,0,7);ctx.fillStyle=dep?'#fff':'#c81e1e';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=dep?'#333':'#fff';
+    if(wd&&!c[7].dated)ctx.setLineDash([2,2]);ctx.stroke();ctx.setLineDash([]);
     boxes.push([p[0]-5,p[1]-5,p[0]+5,p[1]+5]);
-    if(big&&!dep||view.k>=4){ctx.font='600 12px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';const w=ctx.measureText(c[0]).width;
+    if(big&&!dep||k>=4){ctx.font='600 12px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';const w=ctx.measureText(c[0]).width;
       const b=[p[0]+6,p[1]-8,p[0]+8+w,p[1]+8];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
       ctx.lineWidth=3;ctx.strokeStyle=S?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';ctx.strokeText(c[0],p[0]+7,p[1]);ctx.fillStyle=S?'#fff':'#222';ctx.fillText(c[0],p[0]+7,p[1])}
   }
 }
 function labels(boxes,S){
-  const r=proj.scale();ctx.textAlign='center';ctx.textBaseline='middle';let n=0;
+  const r=radiusPx();ctx.textAlign='center';ctx.textBaseline='middle';let n=0;
   const cand=[...conts.map(c=>({f:c,isC:true})),...feats.map(f=>({f,isC:false}))].sort((a,b)=>b.f.la-a.f.la);
   for(const {f,isC} of cand){
-    const px=f.la*r*r;if(px<(isC?3000:1400))continue;if(!onFace(f.lp))continue;
+    const px=f.la*r*r;if(px<(isC?3000:1400))continue;
     const p=proj(f.lp);if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;
     const fs=Math.max(11,Math.min(isC?24:20,Math.sqrt(px)/(isC?8:9)));const big=isC||fs>15,nm=clean(f.n),txt=big?nm.toUpperCase():nm;
     ctx.font=`${big?600:500} ${fs}px "EB Garamond",Georgia,serif`;const w=ctx.measureText(txt).width+(big?txt.length*1.2:0);
@@ -315,6 +443,7 @@ function updateSub(){
   const y=date.y,n=feats.length,c=conts.length;
   let s=`${eraOf(y)[0]} · ${n} ${y<-3400?'cultures':'territories'}${c?` · ${c} empire${c>1?'s':''}`:''}`;
   if(y<-3400)s+=' · approximate regions';else if(y<1886&&unit!=='year')s+=' · before 1886 borders change yearly';else if(y>=1886&&y<=2019)s+=' · borders exact to the day';else if(y>2019)s+=' · no border changes recorded after 2019';
+  if(useWD&&(wdBusy.size||wdQueue.size))s+=' · asking Wikidata…';else if(useWD&&wdErr&&[...feats,...conts].some(f=>f.q&&!WD.has(f.q)))s+=' · Wikidata unreachable, retrying';
   $('yrsub').textContent=s;
 }
 function setDate(nd,from){
@@ -344,70 +473,64 @@ function parseDate(s){
 }
 
 /* ---------- camera ---------- */
-function flyTo(lon,lat,k,ms=1100){
-  cancelAnimationFrame(anim);const a={...view};const dl=((lon-a.lon+540)%360)-180;const t0=performance.now(),ease=d3.easeCubicInOut;
-  const st=t=>{const u=Math.min(1,(t-t0)/ms),e=ease(u),z=Math.sin(Math.PI*u)*(flat?0:.35);
-    view.lon=a.lon+dl*e;view.lat=a.lat+(lat-a.lat)*e;view.k=Math.exp(Math.log(a.k)+(Math.log(k)-Math.log(a.k))*e)*(1-z*Math.min(1,a.k/2));draw();if(u<1)anim=requestAnimationFrame(st)};
-  anim=requestAnimationFrame(st);
+function flyToFeat(f){
+  if(!mapReady)return;let [[x0,y0],[x1,y1]]=f.bounds;if(x1<x0)x1+=360;
+  if(x1-x0>300){map.flyTo({center:d3.geoCentroid(f.geo),zoom:initialZoom(),duration:1200});return}
+  const pad=tlPad(),side=Math.min(60,W*.08);
+  map.fitBounds([[x0,Math.max(-85,y0)],[x1,Math.min(85,y1)]],{padding:{top:pad.top+20,bottom:pad.bottom+20,left:side,right:side},maxZoom:8,duration:1200});
 }
-function flyToFeat(f){const [[x0,y0],[x1,y1]]=f.bounds;let dx=x1-x0;if(dx<0)dx+=360;const c=d3.geoCentroid(f.geo),ext=Math.max(dx,(y1-y0)*1.3,1.5);flyTo(c[0],c[1],Math.max(1,Math.min(60,(flat?150:95)/ext)))}
-const clampK=k=>Math.max(.6,Math.min(120,k));
 
-/* ---------- pointer ---------- */
-const ptrs=new Map();let last=null,pinch0=null,moved=0;
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.clientX,e.clientY]);cancelAnimationFrame(anim);moved=0;
-  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:view.k}}last=[e.clientX,e.clientY];closeLayers()});
-cv.addEventListener('pointermove',e=>{
-  if(!ptrs.has(e.pointerId)){hoverAt(e.clientX,e.clientY);return}
-  ptrs.set(e.pointerId,[e.clientX,e.clientY]);
-  if(ptrs.size===2&&pinch0){const [a,b]=[...ptrs.values()];view.k=clampK(pinch0.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch0.d);moved+=5;redraw();return}
-  const dx=e.clientX-last[0],dy=e.clientY-last[1];last=[e.clientX,e.clientY];moved+=Math.abs(dx)+Math.abs(dy);
-  if(moved>4){cv.classList.add('drag');$('tip').style.display='none'}
-  const f=180/Math.PI/proj.scale();view.lon-=dx*f;view.lat=Math.max(flat?-80:-89,Math.min(flat?80:89,view.lat+dy*f));redraw();
-});
-const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=null;if(!ptrs.size){cv.classList.remove('drag');if(moved<=4&&e.type==='pointerup')clickAt(e.clientX,e.clientY)}if(ptrs.size===1)last=[...ptrs.values()][0]};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
-cv.addEventListener('pointerleave',()=>{if(hover){hover=null;redraw()}$('tip').style.display='none'});
-cv.addEventListener('wheel',e=>{e.preventDefault();cancelAnimationFrame(anim);view.k=clampK(view.k*Math.exp(-e.deltaY*.0015));redraw()},{passive:false});
-cv.addEventListener('dblclick',e=>{const ll=proj.invert([e.clientX,e.clientY]);if(ll&&!isNaN(ll[0]))flyTo(ll[0],ll[1],clampK(view.k*2),600)});
+/* ---------- hover, tap ---------- */
 function capAt(x,y){let best=null,bd=100;for(const p of capPts){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;best=p[2]}}return best}
 function featAt(x,y){
-  const ll=proj.invert([x,y]);if(!ll||isNaN(ll[0]))return null;if(!flat&&d3.geoDistance(ll,[view.lon,view.lat])>Math.PI/2)return null;
-  for(let i=feats.length-1;i>=0;i--){const f=feats[i],[[x0,y0],[x1,y1]]=f.bounds;if(ll[1]<y0-.5||ll[1]>y1+.5)continue;if(x0<=x1&&(ll[0]<x0-.5||ll[0]>x1+.5))continue;if(d3.geoContains(f.geo,ll))return f}
-  return null;
+  if(!mapReady)return null;const hit=map.queryRenderedFeatures([x,y],{layers:['fill']})[0];
+  return hit?[featByName.get(hit.properties.n),hit.id]:null;
 }
 let hq=0;
 function hoverAt(x,y){
   if(matchMedia('(hover:none)').matches)return;cancelAnimationFrame(hq);
-  hq=requestAnimationFrame(()=>{const c=showCaps?capAt(x,y):null,f=c?null:featAt(x,y),t=$('tip');
-    if(c){t.innerHTML=`<b>${esc(c[0])}</b><br><span style="color:var(--mute)">Capital of ${esc(c[3])}</span>`}
+  hq=requestAnimationFrame(()=>{const c=showCaps?capAt(x,y):null,h=c?null:featAt(x,y),f=h&&h[0],t=$('tip');
+    if(c){t.innerHTML=`<b>${esc(c[0])}</b><br><span style="color:var(--mute)">Capital of ${esc(clean(c[3]))}${c[7]?' · Wikidata':''}</span>`}
     else if(f){t.innerHTML=`<b>${esc(clean(f.n))}</b>${f.o?'<br><span style="color:var(--mute)">'+esc((f.st||'Part')+' of '+f.o)+'</span>':f.m?'<br><span style="color:var(--mute)">'+esc(clean(f.m))+'</span>':''}`}
-    if(c||f){t.style.display='block';t.style.left=Math.min(x+14,W-t.offsetWidth-8)+'px';t.style.top=Math.min(y+14,H-t.offsetHeight-8)+'px';cv.style.cursor='pointer'}
-    else{t.style.display='none';cv.style.cursor=''}
-    if(f!==hover){hover=f;redraw()}});
+    if(c||f){t.style.display='block';t.style.left=Math.min(x+14,W-t.offsetWidth-8)+'px';t.style.top=Math.min(y+14,H-t.offsetHeight-8)+'px';map.getCanvas().style.cursor='pointer'}
+    else{t.style.display='none';map.getCanvas().style.cursor=''}
+    if(f!==hover)setHover(f,h&&h[1])});
 }
 function clickAt(x,y){const c=showCaps?capAt(x,y):null;let f=null;
-  if(c){f=feats.find(g=>g.n===c[3])||featAt(x,y)}else f=featAt(x,y);
-  if(f){sel=f;showInfo(f)}else{sel=null;closeInfo()}draw()}
+  if(c){f=featByName.get(c[3])||(featAt(x,y)||[])[0]}else f=(featAt(x,y)||[])[0];
+  if(f){sel=f;showInfo(f)}else{sel=null;closeInfo()}styleLayers()}
 
 /* ---------- info ---------- */
 const nameRow=n=>NM.find(r=>r[0]===n);
 function span(r){return r[5]===r[6]?fk(r[5]):`${fk(r[5])} – ${fk(r[6])}`}
+const wdLink=q=>`<a href="https://www.wikidata.org/wiki/${esc(q)}" target="_blank" rel="noopener">Wikidata</a>`;
 function showInfo(f){
-  const r=NM[f.id],i=$('info');const cont=f.m?nameRow(f.m):null;const cap=caps.find(c=>c[3]===f.n);
-  const wiki=r[3]||r[0];const fl=f.fl&&flagSrc(f.fl);
-  i.innerHTML=`<button class="x" aria-label="Close">×</button>${fl?`<img class="flag" alt="Flag" src="${fl}">`:''}<h2>${esc(clean(f.n))}</h2>
+  const r=NM[f.id],i=$('info');const cont=f.m?nameRow(f.m):null;const myCaps=caps.filter(c=>c[3]===f.n);
+  const wiki=r[3]||r[0];const fl=f.fl?flagSrc(f.fl):(f.wdFlag&&wdFlagState.get(f.wdFlag.file)!=='fail'?commonsThumb(f.wdFlag.file):'');
+  const wdv=f.q?WD.get(f.q):null,wdCap=myCaps.find(c=>c[7]);
+  const capLine=myCaps.length?`<p>Capital <b>${myCaps.map(c=>esc(c[0])).join(', ')}</b>${wdCap?(wdCap[7].dated?` <span>(${esc(fk(wdCap[4]))} – ${esc(fk(wdCap[5]))})</span>`:' <span>(Wikidata gives no dates)</span>'):''}</p>`:'';
+  let wdNote='';
+  if(f.q&&useWD){
+    if(!wdv)wdNote=wdBusy.has(f.q)||wdQueue.has(f.q)?'Asking Wikidata for capital and flag…':(wdErr?'Wikidata could not be reached.':'');
+    else{const bits=[];if(wdCap)bits.push('capital');if(f.wdFlag&&!f.fl)bits.push('flag');
+      const undF=!f.fl&&!f.wdFlag&&wdv.flag.length?' Wikidata has a flag for this state but no dates for when it was used, so it is not shown.':'';
+      const noCap=!myCaps.length?(wdv.cap.length?' Wikidata gives no capital for this exact date.':' No capital recorded in Wikidata.'):'';
+      wdNote=(bits.length?`${bits.join(' and ').replace(/^./,c=>c.toUpperCase())} from ${wdLink(f.q)}.`:`Checked ${wdLink(f.q)}.`)+noCap+undF}}
+  i.innerHTML=`<button class="x" aria-label="Close">×</button>${fl?`<img class="flag" alt="Flag" src="${esc(fl)}">`:''}<h2>${esc(clean(f.n))}</h2>
   ${f.o?`<p>${esc(f.st||'Territory')} of <b>${esc(f.o)}</b></p>`:''}
   ${f.m?`<p>Part of <b>${esc(clean(f.m))}</b>${cont?` (${esc(span(cont))})`:''}</p>`:''}
-  ${cap?`<p>Capital <b>${esc(cap[0])}</b></p>`:''}
+  ${capLine}
   <p>Exists on the map <b>${esc(span(r))}</b></p>
   <p>These borders: ${esc(f.f===f.t?fk(f.f):fk(f.f)+' – '+fk(f.t))}</p>
+  ${f.wdFlag&&!f.fl?`<p>Flag in use ${esc(fk(f.wdFlag.from))} – ${esc(fk(f.wdFlag.to))}</p>`:''}
   ${fl&&f.o?'<p>Flag shown is the ruling power’s</p>':''}
   ${r[7]==='h'?'<p>Approximate prehistoric cultural region</p>':''}
+  ${wdNote?`<p class="src">${wdNote}</p>`:''}
   <div class="row"><button class="pill solid" id="fly">Zoom to</button><button class="pill" id="jstart">Its start</button><button class="pill" id="jend">Its end</button>
   ${r[7]!=='h'?`<a class="pill" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(clean(wiki))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
   i.style.display='block';
-  i.querySelector('.x').onclick=()=>{sel=null;closeInfo();draw()};
+  const im=i.querySelector('img.flag');if(im)im.onerror=()=>im.remove();
+  i.querySelector('.x').onclick=()=>{sel=null;closeInfo();styleLayers()};
   $('fly').onclick=()=>flyToFeat(sel||f);
   const go=k=>{stopIf();setDate({y:kY(k),m:kM(k)-1,d:kD(k)})};
   $('jstart').onclick=()=>go(r[5]);$('jend').onclick=()=>go(r[6]);
@@ -431,7 +554,7 @@ async function pick(x){
   const find=()=>[...feats,...conts].find(f=>f.n===r[0]);
   if(!x.here){const k=Math.max(r[5],Math.min(r[6],dkey()));date={y:kY(k),m:kM(k)-1,d:kD(k)};setDate({...date});await showDate()}
   let f=find();if(!f){date={y:kY(r[5]),m:kM(r[5])-1,d:kD(r[5])};setDate({...date});await showDate();f=find()}
-  if(f){if(f.k==='p'){sel=f;showInfo(f)}flyToFeat(f)}
+  if(f){if(f.k==='p'){sel=f;showInfo(f);styleLayers()}flyToFeat(f)}
 }
 $('q').addEventListener('input',doSearch);$('q').addEventListener('focus',doSearch);
 $('q').addEventListener('keydown',e=>{const bs=$('res').querySelectorAll('button');
@@ -446,15 +569,16 @@ function seg(id,val,on){const g=$(id);const set=v=>g.querySelectorAll('button').
 seg('unit',unit,v=>{unit=v;$('ystep').style.display=v==='year'?'':'none';setDate({...date});restartPlay()});
 seg('ystep',ystep,v=>{ystep=+v});
 seg('speed',speed,v=>{speed=+v;restartPlay()});
-const setBase=seg('baseSeg',base,v=>{base=v;draw()});
-seg('fillSeg',fill,v=>{fill=v;draw()});
-seg('projSeg','globe',v=>{flat=v==='flat';draw()});
-$('capChk').onchange=e=>{showCaps=e.target.checked;draw()};$('lblChk').onchange=e=>{showLabels=e.target.checked;draw()};
+const setBaseUI=seg('baseSeg',base,v=>{base=v;styleLayers();redraw()});
+seg('fillSeg',fill,v=>{fill=v;if(v==='flag')refresh();styleLayers()});
+seg('projSeg','globe',v=>{flat=v==='flat';if(mapReady)map.setProjection({type:flat?'mercator':'globe'});redraw()});
+$('capChk').onchange=e=>{showCaps=e.target.checked;redraw()};$('lblChk').onchange=e=>{showLabels=e.target.checked;redraw()};
+$('wdChk').onchange=e=>{useWD=e.target.checked;refresh();wdRequest()};
 const closeLayers=()=>{$('layers').style.display='none';$('lay').setAttribute('aria-expanded','false')};
 $('lay').onclick=()=>{const o=$('layers').style.display==='block';if(o)closeLayers();else{$('layers').style.display='block';$('lay').setAttribute('aria-expanded','true')}};
-$('zin').onclick=()=>flyTo(view.lon,view.lat,clampK(view.k*1.8),350);
-$('zout').onclick=()=>flyTo(view.lon,view.lat,clampK(view.k/1.8),350);
-$('home').onclick=()=>flyTo(15,30,1,900);
+$('zin').onclick=()=>map&&map.zoomIn({duration:350});
+$('zout').onclick=()=>map&&map.zoomOut({duration:350});
+$('home').onclick=()=>map&&map.flyTo({center:[15,30],zoom:initialZoom(),bearing:0,pitch:0,duration:900});
 $('play').onclick=togglePlay;$('prev').onclick=()=>{stopIf();step(-1)};$('next').onclick=()=>{stopIf();step(1)};
 let rt=0;$('rng').addEventListener('input',e=>{stopIf();const y=posToYear(+e.target.value);date.y=y===0?1:y;$('yrbig').textContent=fmtDate();clearTimeout(rt);rt=setTimeout(()=>setDate({...date}),60)});
 $('rng').addEventListener('change',()=>setDate({...date}));
@@ -471,12 +595,14 @@ function buildTimeline(){
   const marks=[[-10000,'10k BC',1],[-3400,'3400 BC',0],[-1000,'1000 BC',1],[1,'1 CE',0],[1000,'1000',1],[1500,'1500',0],[1800,'1800',1],[1886,'1886',1],[1914,'1914',0],[1945,'1945',1],[2024,'2024',0]];
   $('ticks').innerHTML=marks.map(([y,l,m])=>`<span class="${m?'m':''}" style="left:${yearToPos(y)/100}%">${l}</span>`).join('');
 }
-fetch('data/earth.jpg').then(r=>r.blob()).then(b=>createImageBitmap(b)).then(img=>{if(initGL(img)){satReady=true;draw()}else{base='atlas';setBase('atlas');draw()}}).catch(()=>{base='atlas';setBase('atlas');draw()});
+$('ystep').style.display='none';
+W=innerWidth;H=innerHeight;resize();
 Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/land.json').then(r=>r.json()),fetch('data/capitals.json').then(r=>r.json())]).then(([idx,l,cp])=>{
-  chunks=idx.chunks;NM=idx.names;CAPS=cp;land={type:'MultiPolygon',coordinates:l.map(p=>p.map(decRing))};
-  buildTimeline();resize();const hy=fromHash();setDate({...date,y:hy??1914});
+  chunks=idx.chunks;NM=idx.names;CAPS=cp;landFC={type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:l.map(p=>p.map(decRing))}};
+  buildTimeline();
+  try{makeMap()}catch(e){$('load').textContent='This browser cannot show the 3D map (WebGL is turned off or not supported).';return}
+  const hy=fromHash();setDate({...date,y:hy??1914});
 }).catch(()=>{$('load').textContent='Could not load the map data. Try reloading the page.'});
-$('ystep').style.display='none';resize();
 if(document.fonts)document.fonts.ready.then(redraw);
 }
 </script>
