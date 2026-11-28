@@ -76,12 +76,10 @@ for b in sparql(f'''SELECT ?w ?wLabel ?clsLabel ?art WHERE {{ {WARS}
 print('2/4 dates…', file=sys.stderr)
 dates = {}
 for b in sparql(f'''SELECT ?w ?p ?t ?pr WHERE {{ {WARS}
-  VALUES ?p {{ "s" "e" "pt" "inc" "dis" }}
-  {{ ?w p:P580 [ psv:P580 [ wikibase:timeValue ?t ; wikibase:timePrecision ?pr ] ] . FILTER(?p = "s") }}
-  UNION {{ ?w p:P582 [ psv:P582 [ wikibase:timeValue ?t ; wikibase:timePrecision ?pr ] ] . FILTER(?p = "e") }}
-  UNION {{ ?w p:P585 [ psv:P585 [ wikibase:timeValue ?t ; wikibase:timePrecision ?pr ] ] . FILTER(?p = "pt") }}
-  UNION {{ ?w p:P571 [ psv:P571 [ wikibase:timeValue ?t ; wikibase:timePrecision ?pr ] ] . FILTER(?p = "inc") }}
-  UNION {{ ?w p:P576 [ psv:P576 [ wikibase:timeValue ?t ; wikibase:timePrecision ?pr ] ] . FILTER(?p = "dis") }} }}'''):
+  {{ ?w p:P580/psv:P580 ?v . BIND("s" AS ?p) }} UNION {{ ?w p:P582/psv:P582 ?v . BIND("e" AS ?p) }}
+  UNION {{ ?w p:P585/psv:P585 ?v . BIND("pt" AS ?p) }} UNION {{ ?w p:P571/psv:P571 ?v . BIND("inc" AS ?p) }}
+  UNION {{ ?w p:P576/psv:P576 ?v . BIND("dis" AS ?p) }}
+  ?v wikibase:timeValue ?t ; wikibase:timePrecision ?pr . }}'''):
     d = dates.setdefault(qid(val(b, 'w')), {})
     d.setdefault(val(b, 'p'), []).append((val(b, 't'), val(b, 'pr')))
 
