@@ -6,8 +6,8 @@ colonial war, ...). Run from the repository root (needs access to query.wikidata
 Answers are cached in build/.wikidata-cache/ (delete that folder to fetch fresh data).
 Data: Wikidata (CC0). Re-run any time to refresh.
 
-Output: {"generated": "YYYY-MM-DD", "wars": [[name, qid, kind, from, to, endKnown, lon, lat, place, placeKind,
-          article, participants], ...]}
+Output: {"generated": "YYYY-MM-DD", "wars": [[name, qid, kind, from, to, endKnown, places, placeKind,
+          article, participants], ...]}   places = [[lon, lat, placeName], ...] (up to 8; one marker each)
   - from/to are the app's date keys (year*512 + month*32 + day).
   - endKnown: 1 if Wikidata has an end date; 0 if not (then the war is shown only during its start year).
   - placeKind: 'c' = the war's own coordinates, 'l' = coordinates of its recorded location (P276), '' = no place.
@@ -115,7 +115,9 @@ for b in sparql(f'SELECT ?w ?c WHERE {{ {WARS} ?w wdt:P625 ?c . }}'):
     if 'Point(' in val(b, 'c'): coord.setdefault(qid(val(b, 'w')), pt(val(b, 'c')))
 for b in sparql(f'''SELECT ?w ?l ?lLabel ?c WHERE {{ {WARS} ?w wdt:P276 ?l . ?l wdt:P625 ?c .
   SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}'''):
-    if 'Point(' in val(b, 'c'): loc.setdefault(qid(val(b, 'w')), (pt(val(b, 'c')), val(b, 'lLabel')))
+    if 'Point(' in val(b, 'c'):
+        lst = loc.setdefault(qid(val(b, 'w')), [])
+        if all(x[2] != val(b, 'lLabel') for x in lst): lst.append([*pt(val(b, 'c')), val(b, 'lLabel') or ''])
 
 print('4/4 participants…', file=sys.stderr)
 parts = {}
@@ -144,13 +146,13 @@ for w, e in base.items():
     if t is None or t < s:  # no end recorded: show only during the start year
         y = s // 512; t = K(y, 12, 31); end_known = 0
     kinds = sorted(e['kinds'] - {'war'}) or ['war']
-    if w in coord: (lon, lat), place, pk = coord[w], '', 'c'
-    elif w in loc: (lon, lat), place, pk = loc[w][0], loc[w][1] or '', 'l'
-    else: lon = lat = None; place, pk = '', ''
-    out.append([e['name'], w, kinds[0], s, t, end_known, lon, lat, place, pk, e['art'] or '', parts.get(w, [])[:12]])
+    if w in coord: places, pk = [[*coord[w], '']], 'c'
+    elif w in loc: places, pk = sorted(loc[w], key=lambda x: x[2])[:8], 'l'
+    else: places, pk = [], ''
+    out.append([e['name'], w, kinds[0], s, t, end_known, places, pk, e['art'] or '', parts.get(w, [])[:12]])
 
 out.sort(key=lambda r: r[3])
 json.dump({'generated': datetime.date.today().isoformat(), 'source': 'Wikidata (CC0), instances of war (Q198) and subclasses',
            'wars': out}, open('data/wars.json', 'w'), separators=(',', ':'), ensure_ascii=False)
-placed = sum(1 for r in out if r[9])
+placed = sum(1 for r in out if r[7])
 print(f'wars saved: {len(out)} (on the map: {placed}, no place: {len(out) - placed}, end unknown: {sum(1 for r in out if not r[5])}); left out: {skipped}', file=sys.stderr)
