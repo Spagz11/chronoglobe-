@@ -73,15 +73,40 @@ for b in sparql(f'''SELECT ?w ?wLabel ?clsLabel ?art WHERE {{ {WARS}
     e['kinds'].add(val(b, 'clsLabel') or 'war')
     if val(b, 'art'): e['art'] = urllib.parse.unquote(val(b, 'art').rsplit('/', 1)[-1])
 
-print('2/4 dates…', file=sys.stderr)
+print('2/4 dates (Wikidata API, 50 wars per request)…', file=sys.stderr)
+# The query service times out on this step, so dates come from the regular Wikidata API (entity records).
+# Note: in entity JSON, "-0044" already means 44 BCE (no year 0), unlike the query service.
+def api_claims(ids):
+    url = 'https://www.wikidata.org/w/api.php?' + urllib.parse.urlencode({'action': 'wbgetentities', 'ids': '|'.join(ids), 'props': 'claims', 'format': 'json'})
+    cf = os.path.join(CACHE, 'api-' + hashlib.sha1(url.encode()).hexdigest() + '.json')
+    if os.path.exists(cf): return json.load(open(cf))
+    for i in range(12):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=60) as r: res = json.load(r)['entities']
+            os.makedirs(CACHE, exist_ok=True); json.dump(res, open(cf, 'w')); time.sleep(3); return res
+        except urllib.error.HTTPError as e:
+            ra = e.headers.get('Retry-After'); wait = int(ra) if ra and ra.isdigit() else 30 * (i + 1)
+            print('  retry', i + 1, e.code, f'waiting {min(wait, 300)} s', file=sys.stderr); time.sleep(min(wait, 300))
+        except Exception as e:
+            print('  retry', i + 1, e, file=sys.stderr); time.sleep(30)
+    raise SystemExit('Wikidata API failed')
+def json_time(dv):
+    """Entity-JSON time -> same text form the query service uses (astronomical year), so key() can read it."""
+    t = dv['time']; neg = t.startswith('-'); y = int(t[1:].split('-')[0])
+    y = -y + 1 if neg else y  # 44 BCE (-0044) -> astronomical -43
+    return ('-' if y < 0 else '') + f'{abs(y):04d}' + t[t.index('-', 1):].replace('-00', '-01'), str(dv['precision'])
 dates = {}
-for b in sparql(f'''SELECT ?w ?p ?t ?pr WHERE {{ {WARS}
-  {{ ?w p:P580/psv:P580 ?v . BIND("s" AS ?p) }} UNION {{ ?w p:P582/psv:P582 ?v . BIND("e" AS ?p) }}
-  UNION {{ ?w p:P585/psv:P585 ?v . BIND("pt" AS ?p) }} UNION {{ ?w p:P571/psv:P571 ?v . BIND("inc" AS ?p) }}
-  UNION {{ ?w p:P576/psv:P576 ?v . BIND("dis" AS ?p) }}
-  ?v wikibase:timeValue ?t ; wikibase:timePrecision ?pr . }}'''):
-    d = dates.setdefault(qid(val(b, 'w')), {})
-    d.setdefault(val(b, 'p'), []).append((val(b, 't'), val(b, 'pr')))
+ids = sorted(base)
+PROPS = {'P580': 's', 'P582': 'e', 'P585': 'pt', 'P571': 'inc', 'P576': 'dis'}
+for i in range(0, len(ids), 50):
+    for w, ent in api_claims(ids[i:i + 50]).items():
+        for prop, tag in PROPS.items():
+            for c in ent.get('claims', {}).get(prop, []):
+                if c.get('rank') == 'deprecated': continue
+                dv = c['mainsnak'].get('datavalue')
+                if dv and dv.get('type') == 'time': dates.setdefault(w, {}).setdefault(tag, []).append(json_time(dv['value']))
+    if (i // 50) % 10 == 0: print(f'  {min(i + 50, len(ids))}/{len(ids)}', file=sys.stderr)
 
 print('3/4 places…', file=sys.stderr)
 coord, loc = {}, {}
