@@ -21,7 +21,7 @@ WARS = '?w wdt:P31 ?cls . ?cls wdt:P279* wd:Q198 .'
 import hashlib, os
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.wikidata-cache')  # answers saved here so a rerun resumes
 _last = [0.0]
-def sparql(q, tries=8):
+def sparql(q, tries=8, optional=False):
     """Polite: at most one query a minute (Wikidata may rate-limit), honouring Retry-After."""
     url = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'})
     cf = os.path.join(CACHE, hashlib.sha1(q.encode()).hexdigest() + '.json')
@@ -43,6 +43,8 @@ def sparql(q, tries=8):
             if ra and ra.isdigit(): time.sleep(min(int(ra), 120))
         except Exception as e:
             print('  retry', i + 1, e, file=sys.stderr)
+    if optional:
+        print('  gave up on this optional step', file=sys.stderr); return None
     raise SystemExit('Wikidata query failed')
 
 val = lambda b, k: b[k]['value'] if k in b else None
@@ -95,7 +97,7 @@ for b in sparql(f'''SELECT ?w ?l ?lLabel ?c WHERE {{ {WARS} ?w wdt:P276 ?l . ?l 
 print('4/4 participants…', file=sys.stderr)
 parts = {}
 for b in sparql(f'''SELECT ?w ?pLabel WHERE {{ {WARS} ?w wdt:P710 ?p .
-  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}'''):
+  SERVICE wikibase:label {{ bd:serviceParam wikibase:language "en,mul". }} }}''', tries=4, optional=True) or []:
     n = val(b, 'pLabel')
     if n and not (n.startswith('Q') and n[1:].isdigit()):
         lst = parts.setdefault(qid(val(b, 'w')), [])
