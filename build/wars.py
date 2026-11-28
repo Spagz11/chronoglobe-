@@ -21,14 +21,14 @@ WARS = '?w wdt:P31 ?cls . ?cls wdt:P279* wd:Q198 .'
 import hashlib, os
 CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.wikidata-cache')  # answers saved here so a rerun resumes
 _last = [0.0]
-def sparql(q, tries=8, optional=False):
+def sparql(q, tries=15, optional=False):
     """Polite: at most one query a minute (Wikidata may rate-limit), honouring Retry-After."""
     url = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'})
     cf = os.path.join(CACHE, hashlib.sha1(q.encode()).hexdigest() + '.json')
     if os.path.exists(cf):
         print('  (from cache)', file=sys.stderr); return json.load(open(cf))
     for i in range(tries):
-        wait = 61 - (time.time() - _last[0])
+        wait = 90 - (time.time() - _last[0])
         if wait > 0: time.sleep(wait)
         _last[0] = time.time()
         try:
