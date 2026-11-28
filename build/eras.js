@@ -7,7 +7,7 @@ module.exports.ERA = {
   'Canada': [['0', 'Canada', null], ['1965-02-15', 'Canada', 'ca']],
   'Bahamas': S('bs'), 'Cuba': S('cu'), 'Jamaica': S('jm'), 'Trinidad and Tobago': S('tt'), 'Barbados': S('bb'),
   'Haiti': [['0', 'Haiti', 'ht'], ['1964-05-21', 'Haiti', null], ['1986-02-25', 'Haiti', 'ht']],
-  'Dominican Republic': S('do'), 'Mexico': S('mx'), 'Belize': S('bz'),
+  'Dominican Republic': S('do'), 'Mexico': [['0', null, null], ['1968-09-16', null, 'mx']], 'Belize': S('bz'), // mx file = 1968 eagle
   'Guatemala': [['0', 'Guatemala', null], ['1871-08-17', 'Guatemala', 'gt']],
   'Honduras': [['0', 'Honduras', null], ['1866-02-16', 'Honduras', 'hn']],
   'El Salvador': [['0', 'El Salvador', null], ['1912-09-27', 'El Salvador', 'sv']],
@@ -30,7 +30,7 @@ module.exports.ERA = {
   'Ireland': [['0', 'Irish Free State', 'ie'], ['1937-12-29', 'Ireland', 'ie']],
   'Netherlands': S('nl'), 'Belgium': S('be'), 'Luxembourg': S('lu'), 'Switzerland': S('ch'),
   'France': [['0', 'Kingdom of France', null], ['1830-08-09', 'Kingdom of the French', 'fr'], ['1848-02-24', 'French Second Republic', 'fr'], ['1852-12-02', 'Second French Empire', 'fr'], ['1870-09-04', 'French Third Republic', 'fr'], ['1940-07-10', 'Vichy France', 'fr'], ['1944-08-25', 'France', 'fr']],
-  'Spain': [['0', 'Spain', 'es'], ['1931-04-14', 'Second Spanish Republic', null], ['1939-04-01', 'Spain', null], ['1981-12-05', 'Spain', 'es']],
+  'Spain': [['0', 'Spain', null], ['1931-04-14', 'Second Spanish Republic', null], ['1939-04-01', 'Spain', null], ['1981-12-05', 'Spain', 'es']],
   'Portugal': [['0', 'Kingdom of Portugal', null], ['1910-10-05', 'Portugal', null], ['1911-06-19', 'Portugal', 'pt']],
   'Hanover': [['0', 'Kingdom of Hanover', null]], 'Bavaria': [['0', 'Kingdom of Bavaria', null]],
   'Baden': [['0', 'Grand Duchy of Baden', null]], 'Saxony': [['0', 'Kingdom of Saxony', null]],
@@ -49,7 +49,7 @@ module.exports.ERA = {
   'Modena': [['0', 'Duchy of Modena', null]], 'Parma': [['0', 'Duchy of Parma', null]], 'Tuscany': [['0', 'Grand Duchy of Tuscany', null]],
   'Malta': S('mt'),
   'Albania': [['0', 'Albania', null], ['1992-04-07', 'Albania', 'al']],
-  'Serbia': [['0', 'Principality of Serbia', 'rs'], ['1882-03-06', 'Kingdom of Serbia', 'rs'], ['2006-06-05', 'Serbia', 'rs']],
+  'Serbia': [['0', 'Principality of Serbia', null], ['1882-03-06', 'Kingdom of Serbia', null], ['2006-06-05', 'Serbia', 'rs']],
   'Montenegro': [['0', 'Principality of Montenegro', null], ['1910-08-28', 'Kingdom of Montenegro', null], ['2006-06-03', 'Montenegro', 'me']],
   'Macedonia (FYROM/North Macedonia)': [['0', 'Macedonia', null], ['1995-10-05', 'Macedonia', 'mk'], ['2019-02-12', 'North Macedonia', 'mk']],
   'Croatia': S('hr'),
@@ -182,18 +182,19 @@ module.exports.COLONY = {
   'West Irian (Dutch New Guinea)|210': [['0', 'Netherlands New Guinea']], 'West Irian (Dutch New Guinea)|1': [['0', 'West New Guinea (UN administration)']], 'West Irian (Dutch New Guinea)|850': [['0', 'West Irian (Indonesian administration)']],
 };
 // Flags for Cliopatria polities (before 1886), only where the file's design was in use.
+// The flag files are today's designs. Removed (design not yet in use): Spain 'es' (arms of 1981), Serbia 'rs'
+// (arms of 2004/2010), Mexico 'mx' (eagle of 1968). build/fix_flags.py applies the same limits to the data files.
 module.exports.CLIO_FLAGS = {
   'United Kingdom': [['1801-01-01', 'gb']], 'Ottoman Empire': [['1844-01-01', 'tr']],
   'French First Republic': [['1794-02-15', 'fr']], 'French Directory': [['0', 'fr']], 'French Consulate': [['0', 'fr']], 'First French Empire': [['0', 'fr']],
   'French Second Republic': [['0', 'fr']], 'Second French Empire': [['0', 'fr']], 'French Third Republic': [['0', 'fr']],
-  'Kingdom of Belgium': [['0', 'be']], 'Netherlands': [['0', 'nl']], 'Denmark': [['0', 'dk']], 'Swiss Confederation': [['1848-09-12', 'ch']],
-  'Empire of Japan': [['1870-02-27', 'jp']], 'Republic of Liberia': [['0', 'lr']], 'Republic of Chile': [['0', 'cl']], 'Argentine Republic': [['1861-01-01', 'ar']],
-  'Paraguay': [['0', 'py']], 'Bolivia': [['1851-11-05', 'bo']], 'Oriental Republic of Uruguay': [['0', 'uy']], 'Republic of Peru': [['0', 'pe']],
+  'Kingdom of Belgium': [['1831-01-23', 'be']], 'Netherlands': [['0', 'nl']], 'Denmark': [['0', 'dk']], 'Swiss Confederation': [['1848-09-12', 'ch']],
+  'Empire of Japan': [['1870-02-27', 'jp']], 'Republic of Liberia': [['0', 'lr']], 'Republic of Chile': [['1817-10-18', 'cl']], 'Argentine Republic': [['1861-01-01', 'ar']],
+  'Paraguay': [['1842-11-25', 'py']], 'Bolivia': [['1851-11-05', 'bo']], 'Oriental Republic of Uruguay': [['1830-07-11', 'uy']], 'Republic of Peru': [['1825-02-25', 'pe']],
   'Dominican Republic': [['0', 'do']], 'Guatemala': [['1871-08-17', 'gt']], 'Honduras': [['1866-02-16', 'hn']], 'Republic of Costa Rica': [['1848-09-29', 'cr']],
-  'Mexico': [['0', 'mx']], 'Federated Republic of Mexico': [['0', 'mx']], 'Centralist Republic of Mexico': [['0', 'mx']], 'Second Federal Republic of Mexico': [['0', 'mx']],
   'United States of Colombia': [['1861-11-26', 'co']], 'Republic of Colombia': [['1861-11-26', 'co']], 'Republic of Ecuador': [['1860-09-26', 'ec']],
   'Russian Empire': [['1883-05-07', 'ru']], 'Kingdom of Romania': [['0', 'ro']], 'United Principalities of Moldavia and Wallachia': [['1862-01-24', 'ro']],
-  'Principality of Bulgaria': [['0', 'bg']], 'Principality of Serbia': [['1835-02-15', 'rs']], 'Kingdom of Serbia': [['0', 'rs']],
-  'Kingdom of Spain': [['0', 'es']], 'First Spanish Republic': [['0', 'es']], 'Republic of Haiti': [['1859-01-15', 'ht']], 'Joseon': [['1883-01-27', 'kr']],
+  'Principality of Bulgaria': [['0', 'bg']], 
+  'Republic of Haiti': [['1859-01-15', 'ht']], 'Joseon': [['1883-01-27', 'kr']],
   'Beylik of Tunis': [['1831-01-01', 'tn']],
 };
