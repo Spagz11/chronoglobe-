@@ -3,6 +3,7 @@
 A war is any item that is an instance of "war" (Q198) or one of its subclasses (civil war, war of succession,
 colonial war, ...). Run from the repository root (needs access to query.wikidata.org):
     python3 build/wars.py
+Answers are cached in build/.wikidata-cache/ (delete that folder to fetch fresh data).
 Data: Wikidata (CC0). Re-run any time to refresh.
 
 Output: {"generated": "YYYY-MM-DD", "wars": [[name, qid, kind, from, to, endKnown, lon, lat, place, placeKind,
@@ -17,10 +18,15 @@ import datetime, json, sys, time, urllib.error, urllib.parse, urllib.request
 UA = 'chronoglobe-build/0.1 (https://github.com/Spagz11/chronoglobe-)'
 WARS = '?w wdt:P31 ?cls . ?cls wdt:P279* wd:Q198 .'
 
+import hashlib, os
+CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.wikidata-cache')  # answers saved here so a rerun resumes
 _last = [0.0]
-def sparql(q, tries=6):
+def sparql(q, tries=8):
     """Polite: at most one query a minute (Wikidata may rate-limit), honouring Retry-After."""
     url = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'})
+    cf = os.path.join(CACHE, hashlib.sha1(q.encode()).hexdigest() + '.json')
+    if os.path.exists(cf):
+        print('  (from cache)', file=sys.stderr); return json.load(open(cf))
     for i in range(tries):
         wait = 61 - (time.time() - _last[0])
         if wait > 0: time.sleep(wait)
@@ -28,11 +34,13 @@ def sparql(q, tries=6):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': 'application/sparql-results+json'})
             with urllib.request.urlopen(req, timeout=120) as r:
-                return json.load(r)['results']['bindings']
+                res = json.load(r)['results']['bindings']
+            os.makedirs(CACHE, exist_ok=True); json.dump(res, open(cf, 'w'))
+            return res
         except urllib.error.HTTPError as e:
             ra = e.headers.get('Retry-After')
             print('  retry', i + 1, e.code, e.reason, file=sys.stderr)
-            if ra and ra.isdigit(): time.sleep(int(ra))
+            if ra and ra.isdigit(): time.sleep(min(int(ra), 120))
         except Exception as e:
             print('  retry', i + 1, e, file=sys.stderr)
     raise SystemExit('Wikidata query failed')
