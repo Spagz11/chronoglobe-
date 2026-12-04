@@ -3,7 +3,7 @@
    - App files: served from the cache, refreshed in the background (bump VERSION when shipping changes).
    - data/*.json and flag sheets: cache first (they only change when we publish new data).
    - Map tiles: cached as you browse, capped so the cache can't grow forever. */
-const VERSION = 'cg-v2-2';
+const VERSION = 'cg-v2-3';
 const SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'game.js', 'vendor/maplibre-gl.js', 'vendor/maplibre-gl.css', 'vendor/d3.min.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'data/index.json', 'data/land.json', 'data/capitals.json', 'data/flags.json', 'data/flags.png'];
 const TILE_HOSTS = ['server.arcgisonline.com', 's3.amazonaws.com'];

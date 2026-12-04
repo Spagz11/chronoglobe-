@@ -462,7 +462,8 @@ function closeInfo(){const i=$('info');i.style.display='none';i.dataset.tok='';i
 function flyToPlaces(pl){if(pl.length===1){map.flyTo({center:[pl[0][0],pl[0][1]],zoom:Math.max(map.getZoom(),4.5),duration:1100});return}
   const xs=pl.map(p=>p[0]),ys=pl.map(p=>p[1]),pad=tlPad();map.fitBounds([[Math.min(...xs),Math.max(-80,Math.min(...ys))],[Math.max(...xs),Math.min(80,Math.max(...ys))]],{padding:{top:pad.top+40,bottom:pad.bottom+40,left:60,right:60},maxZoom:5,duration:1100})}
 const warSpan=w=>w[5]?`${fk(w[3])} – ${fk(w[4])}`:`began ${fk(w[3])} · end date not recorded`;
-const batSpan=b=>b[3]===b[4]?fk(b[3]):`${fk(b[3])} – ${fk(b[4])}`;
+const wholeYear=(f,t)=>kY(f)===kY(t)&&kM(f)===1&&kD(f)===1&&kM(t)===12&&kD(t)===31;
+const batSpan=b=>b[3]===b[4]?fk(b[3]):wholeYear(b[3],b[4])?fy(kY(b[3])):`${fk(b[3])} – ${fk(b[4])}`;
 const BKIND={b:'Battle',s:'Siege',n:'Naval battle'};
 function battlesOf(q){return BATS?BATS.filter(b=>b[7]===q):[]}
 function showWar(w){
@@ -486,7 +487,7 @@ function showBattle(b){
   sel=null;selWar=null;selBat=b;styleLayers();redraw();const tok=newTok();
   const war=WARS&&b[7]?WARS.find(w=>w[1]===b[7]):null;
   const i=card(`<div class="kicker">${BKIND[b[2]]||'Battle'}</div><h2>${esc(b[0])}</h2>
-  <dl class="facts"><dt>When</dt><dd>${esc(batSpan(b))}${b[9]?' <small>(year only)</small>':''}</dd>${war?`<dt>Part of</dt><dd><a href="#" id="bwar">${esc(war[0])}</a></dd>`:''}</dl>
+  <dl class="facts"><dt>When</dt><dd>${esc(batSpan(b))}${b[9]?' <small>(exact date not recorded)</small>':''}</dd>${war?`<dt>Part of</dt><dd><a href="#" id="bwar">${esc(war[0])}</a></dd>`:''}</dl>
   <div class="wk"></div>
   <p class="src">From ${wdLink(b[1])} (CC0)</p>
   <div class="row"><button class="pill solid" id="bfly">Zoom to</button><button class="pill" id="bgo">Go to its date</button></div>`,tok);
