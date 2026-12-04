@@ -280,12 +280,12 @@ Game.click = id => {
 function showTerritory(t) {
   const i = $('info'), o = N[t.owner], me = t.owner === S.player, canAttack = attackable(S.player).includes(t);
   const r = rel(S.player, t.owner);
-  i.innerHTML = `<button class="x" aria-label="Close">×</button>${flagImg(o)}<h2>${CG.esc(t.name)}</h2>
+  i.innerHTML = `<button class="x" aria-label="Close">×</button><div class="body">${flagImg(o)}<h2>${CG.esc(t.name)}</h2>
     <p>Held by <b>${CG.esc(t.owner)}</b>${me ? ' (you)' : ''}${t.f.n !== t.owner ? ` · originally ${CG.esc(CG.clean(t.f.n))}` : ''}</p>
     <p>Value <b>${t.v}</b> · ${o.alive ? `${o.army} troops · ${owned(o.name).length} territories` : ''}</p>
     ${me ? '' : `<p>Relations with you <b>${r}</b>${atWar(S.player, o.name) ? ' · <b style="color:#d93025">at war</b>' : allied(S.player, o.name) ? ' · allied' : ''}</p>`}
     <div class="row">${canAttack ? `<button class="pill solid" data-a="attack">Attack (${oddsText(t)})</button>` : ''}
-    ${!me ? `<button class="pill" data-a="dip">Diplomacy</button>` : ''}</div>`;
+    ${!me ? `<button class="pill" data-a="dip">Diplomacy</button>` : ''}</div></div>`;
   i.style.display = 'block';
   i.querySelector('.x').onclick = () => CG.closeInfo();
   i.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; if (b.dataset.a === 'attack') { attack(t.i); showTerritory(t) } else { tab = 'dip'; focusNation = t.owner; render(); CG.closeInfo() } };
@@ -386,7 +386,7 @@ Game.exit = () => {
 };
 function showGameOver() {
   const i = $('info');
-  i.innerHTML = `<h2>${CG.esc(CG.clean(S.player))} has fallen</h2><p>Your nation was conquered in ${fmtY(S.year)}. Your alternate history ends here.</p><div class="row"><button class="pill solid" id="gnew">Pick another nation</button></div>`;
+  i.innerHTML = `<div class="body"><h2>${CG.esc(CG.clean(S.player))} has fallen</h2><p>Your nation was conquered in ${fmtY(S.year)}. Your alternate history ends here.</p><div class="row"><button class="pill solid" id="gnew">Pick another nation</button></div></div>`;
   i.style.display = 'block'; $('gnew').onclick = () => { try { localStorage.removeItem(SAVE) } catch (e) { } Game.exit(); Game.pick() };
 }
 

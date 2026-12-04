@@ -5,37 +5,35 @@ A Google-Earth-style globe with a timeline. The user picks any date (day, month 
 and sees the nations, borders, capitals and flags of that moment. The owner is a beginner at coding: explain
 what you are doing in plain language, keep steps small, and show them how to preview changes.
 
-## Current state (working prototype, at the repository root)
-- `index.html` — the whole app. MapLibre GL 5.24 (`vendor/`, from npm) draws a real 3D globe (or flat Mercator)
-  with Esri World Imagery satellite tiles (zoom to ~19, no API key; attribution required and shown in the footer).
-  Borders/fills/flag patterns are MapLibre layers fed from a GeoJSON source that is replaced on every date change.
-  Names and capitals are drawn on a transparent canvas (`#ov`) above the map using `map.project`, hidden when behind
-  the globe (`map.transform.isLocationOccluded`). d3 v7 (`vendor/`) is still used for spherical maths.
-  Features: globe/flat views, satellite/atlas base, fill by colour or borders only, capitals with small flag icons
-  above them (above the name when no capital is known; colonies' ruler flags only when zoomed in), search, info cards,
-  timeline with day/month/year stepping and playback, wars layer. `window.cgMap` exposes the map for debugging.
-- Border changes cross-fade: two identical layer sets (A/B sources `natA`/`natB`); a new date fills the hidden set,
-  which fades in while the old one fades out. Shapes are never interpolated or morphed (owner rule below).
-- Wars: `data/wars.json` from `build/wars.py` (Wikidata instances of war Q198 + subclasses). Each row:
-  `[name, qid, kind, fromKey, toKey, endKnown, lon, lat, place, placeKind('c' own coords | 'l' location coords | ''),
-  enwikiTitle, participants[]]`. Wars with no end date show only in their start year; wars with no place are listed
-  (swords button) but get no marker. Dates coarser than a year are dropped.
-- Play mode (`game.js`, window.Game; index.html exposes what it needs as window.CG): rules-based alternate-history
-  game chosen by the owner (no AI/API key). Starts from the real map on the chosen date; provinces = each feature
-  cut by a 3° grid (slivers merged); nation = feature owner (`o`) or itself. Turn = 1 year, 3 actions per turn;
-  gold/troops/stability/taxes/infrastructure, relations, alliances, war/peace, battles, revolts, random events,
-  simple AI. Saved in localStorage (`cg-game1`). Always labelled "Alternate history"; Explore mode stays real.
-- Wikidata (live, in the visitor's browser): for every visible Cliopatria polity with a Wikidata ID, the page queries
-  query.wikidata.org for capitals (P36 + coordinates P625) and flags (P41) with start/end qualifiers (P580/P582),
-  80 IDs per request, cached 30 days in localStorage. Rules applied:
-  - Dates coarser than a year (decade/century precision) are ignored. SPARQL BCE years are astronomical (0 = 1 BCE)
-    and are shifted to this app's no-year-zero numbering.
+## Current state (at the repository root)
+- `index.html` — page structure only (icons as an inline SVG sprite, panels, welcome/sources templates).
+  `css/app.css` — all styles (light/dark tokens, glass panels, phone bottom sheet). `js/app.js` — the map app.
+  `game.js` — Play mode. `sw.js` + `manifest.webmanifest` + `icons/` — installable app (bump `VERSION` in sw.js
+  whenever app files change, or returning visitors may see the previous version once).
+- Map: MapLibre GL 5.24 (`vendor/`) globe or flat Mercator; Esri World Imagery satellite tiles (no key; attribution in
+  the Sources page); 3D terrain + hillshade from AWS Terrain Tiles (Terrarium encoding, open data, CORS *).
+  Borders/fills are GeoJSON layers in two sets (A/B) that cross-fade on date changes (never morphed).
+  Names, capitals, flag icons, war and battle markers are drawn on a canvas (`#ov`) above the map via `map.project`,
+  hidden when behind the globe (`map.transform.isLocationOccluded`). `window.cgMap` exposes the map for debugging.
+- Info cards: facts list + live Wikipedia summary/picture (en.wikipedia REST `page/summary`, cached per session,
+  CC BY-SA credit shown). Nation title = Cliopatria's Wikipedia field or the name; wars/battles use their enwiki title.
+- Search covers nations, wars and battles. Share button / URL hash: `#d=YYYY-MM-DD&v=lon,lat,zoom,bearing,pitch`
+  plus optional `b=atlas`, `t=1` (terrain), `p=flat`; the old `#year-1914` form still works.
+- Wars: `data/wars.json` from `build/wars.py`. Row: `[name, qid, kind, fromKey, toKey, endKnown, places[[lon,lat,name]],
+  placeKind('c'|'l'|''), enwikiTitle, participants[]]`. One marker per recorded place; no place = list only.
+- Battles: `data/battles.json` from `build/battles.py` (battle/siege/naval battle with coordinates and a date at least
+  to the year). Row: `[name, qid, kind(b|s|n), fromKey, toKey, lon, lat, warQid, enwikiTitle, yearOnly]`. Shown for the
+  12 months up to the current date (older = fainter); war cards list their battles (via P361 "part of").
+- Wikidata capitals/flags: saved snapshot `data/wikidata.json` + flag sprite `data/flags-wd.png/.json` from
+  `build/wikidata.py` (no live queries from visitors). Rules:
+  - Dates coarser than a year are ignored (marked vague). Entity-JSON years are historical (-0044 = 44 BCE).
   - A statement with only a start ends the day before the next statement starts (or at the polity's record end).
-  - Capital with no dates at all: shown only if it is the polity's single P36 statement; drawn with a dashed ring and
-    labelled "Wikidata gives no dates".
-  - Flags: shown only when Wikidata dates them. Undated flags are not shown; the info card says so.
-  - Wikidata is only used where CShapes/peacesciencer give no capital or flag. Toggle in the Layers panel.
-  Flag images come from Wikimedia Commons thumbnails (URL built from the MD5 of the file name).
+  - Capital with no dates at all: shown only if it is the polity's single P36 statement; dashed ring + "no dates".
+  - Flags: only dated ones are used (and only if their image is in the sprite). Undated flags: the card says so.
+  - Used only where CShapes/peacesciencer give no capital or flag. Toggle in the Layers panel.
+- Play mode (`game.js`, window.Game; app.js exposes what it needs as window.CG): rules-based alternate-history
+  game chosen by the owner (no AI/API key). Provinces = each feature cut by a 3° grid (slivers merged); turn = 1 year,
+  3 actions; saved in localStorage (`cg-game1`). Always labelled "Alternate history"; Explore mode stays real.
 - `data/c*.json` — border records split into time chunks. Each record: `{i: nameIndex, f: fromKey, t: toKey,
   g: geometry, o?: ownerNameIndex, st?: status, fl?: flagCode}`. Dates are integer keys `year*512 + month*32 + day`.
   Geometry is a MultiPolygon of delta-encoded integer rings on a 0.005° grid (divide by 200).
@@ -45,6 +43,7 @@ what you are doing in plain language, keep steps small, and show them how to pre
 - `data/land.json` — Natural Earth 50m land (atlas base). `earth.jpg` (NASA Blue Marble) is no longer used by the page.
 
 Preview locally: run `python3 -m http.server 8000` in the repository root, then open http://localhost:8000.
+Publishing: the owner allows Claude to open and merge a pull request into `main` after each update (GitHub Pages deploys `main`).
 Live site (once GitHub Pages is on, deploying `main` from the root): https://spagz11.github.io/chronoglobe-/
 
 ## How the data was built (`build/`)
@@ -57,7 +56,8 @@ re-download the sources and update the paths before re-running.
   capitals, colony status and owner. 2020–2024 currently repeats the 2019 borders.
 - Capitals 1816–1885: peacesciencer (github.com/svmiller/peacesciencer, `data/gw_capitals.rda`, `gw_states.rda`).
 - Flags: github.com/kent1D/svg-flags (public domain, from Wikimedia Commons). Satellite imagery: Esri World Imagery. Map library: MapLibre GL JS (BSD-3).
-- Wars: Wikidata (CC0), via build/wars.py (query service for names/places/participants, wbgetentities API for dates;
+- Wars, battles, capitals/flags snapshot: Wikidata (CC0), via build/wars.py, build/battles.py, build/wikidata.py.
+  Wars: (query service for names/places/participants, wbgetentities API for dates;
   answers cached in build/.wikidata-cache/, which is git-ignored). Flag start limits: build/fix_flags.py.
 Keep the attribution footer in index.html in step with the sources used.
 
@@ -69,9 +69,8 @@ Keep the attribution footer in index.html in step with the sources used.
 
 ## Suggested next steps (agree the order with the owner)
 1. DONE: GitHub repo Spagz11/chronoglobe-, GitHub Pages from `main` root.
-2. DONE: MapLibre globe + Esri World Imagery. Possible extras: 3D terrain (needs a DEM tile source), and checking
+2. DONE: MapLibre globe + Esri World Imagery + 3D terrain. Still worth checking
    Esri's terms for heavy/commercial use (an ArcGIS location-services key may then be required).
-3. DONE (live in browser): Wikidata capitals and flags. Still open: inception/dissolution dates (P571/P576), and
-   optionally a build script that snapshots the Wikidata answers into `data/` so the site doesn't depend on it live.
+3. DONE: Wikidata capitals, flags, founded/ended dates, saved into `data/` (rerun build/wikidata.py to refresh).
 4. Load full-resolution borders when zoomed in (two levels of detail), and consider vector tiles for speed.
 5. Optional layers: cities, battles, trade routes — only from documented datasets.
