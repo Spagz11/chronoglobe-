@@ -22,7 +22,7 @@ DIM = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
 def get(url, binary=False):
     cf = os.path.join(CACHE, ('img-' if binary else 'api-') + hashlib.sha1(url.encode()).hexdigest())
     if os.path.exists(cf): return open(cf, 'rb').read() if binary else json.load(open(cf))
-    for i in range(10):
+    for i in range(6 if binary else 10):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': UA}), timeout=60) as r: data = r.read()
             open(cf, 'wb').write(data); time.sleep(1.2)
@@ -33,6 +33,7 @@ def get(url, binary=False):
             print('  retry', e.code, f'wait {min(w, 300)}s', file=sys.stderr); time.sleep(min(w, 300))
         except Exception as e:
             print('  retry', e, file=sys.stderr); time.sleep(20)
+    if binary: return None   # a missing flag picture just means that flag is not shown
     raise SystemExit('download failed: ' + url)
 
 def entities(ids, props):
@@ -105,8 +106,8 @@ for rec in out.values():
 print(f'3/3 {len(flag_files)} dated flag images…', file=sys.stderr)
 H, MAXW, sprite, x, y, row_h, ims = 40, 80, {}, 0, 0, 0, []
 for f in sorted(flag_files):
-    h = hashlib.md5(f.encode()).hexdigest(); enc = urllib.parse.quote(f)
-    url = f'https://upload.wikimedia.org/wikipedia/commons/thumb/{h[0]}/{h[:2]}/{enc}/120px-{enc}' + ('.png' if f.lower().endswith('.svg') else '')
+    # Commons file page redirects to a 120px thumbnail (thumb.wikimedia.org)
+    url = 'https://commons.wikimedia.org/wiki/Special:FilePath/' + urllib.parse.quote(f) + '?width=120'
     data = get(url, binary=True)
     if not data: print('  missing', f, file=sys.stderr); continue
     try: im = Image.open(io.BytesIO(data)).convert('RGBA')
