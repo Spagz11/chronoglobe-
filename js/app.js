@@ -100,7 +100,7 @@ function loadWD(){
       flag:v.flag.map(f=>({file:f[0],s:f[1],e:f[2],dated:!!f[3],vague:!!f[4]})),inc:v.inc,dis:v.dis});
     refresh();
   }).catch(()=>{});
-  fetch('data/flags-wd.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{WSPI=j;return fetch('data/flags-wd.png')}).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(im=>{WSPR=im;redraw()}).catch(()=>{});
+  fetch('data/flags-wd.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{WSPI=j;return fetch('data/flags-wd.png')}).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(im=>{WSPR=im;refresh()}).catch(()=>{});  // re-check which Wikidata flags apply now that their pictures are here
 }
 /* Turn a list of dated statements into periods. A statement with only a start ends where the next one starts
    (or when the nation's record ends); one with only an end starts when the nation's record starts. */
