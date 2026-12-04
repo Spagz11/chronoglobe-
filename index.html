@@ -88,12 +88,50 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .seg button{border:0;background:none;min-height:36px;min-width:40px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0003}
 .olbl{font-size:12px;color:var(--mute);margin-right:-8px}
+.mode{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.mode .seg button{min-height:34px;font-size:13px}
+.gbadge{font-size:12px;font-weight:600;color:#b06000;background:light-dark(#fff4e0,#3a2a10);padding:4px 10px;border-radius:12px}
+#game{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(940px,calc(100% - 24px));padding:12px 16px;z-index:4;display:flex;flex-direction:column;max-height:min(62vh,560px)}
+#game[hidden]{display:none}
+#ghead{display:flex;align-items:center;gap:12px;flex-shrink:0}
+#game>.mode,#gtabs{flex-shrink:0}
+#gflag img{height:34px;width:auto;border-radius:3px;box-shadow:0 0 0 1px #0002;display:block}
+#gtitle{flex:1}
+#gname{font:600 24px/1.1 'EB Garamond',serif}
+#gsub{color:var(--mute);font-size:13px;margin-top:2px}
+#endTurn{min-height:46px;padding:0 20px;font-size:15px}
+#gstats{display:flex;gap:6px;margin:10px 0 8px;overflow-x:auto;flex-shrink:0}
+#gstats:empty{display:none}
+.st{flex:1 0 auto;min-width:72px;background:var(--seg);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;line-height:1.15}
+.st small{color:var(--mute);font-size:11px}.st b{font-size:17px;font-variant-numeric:tabular-nums}
+.st.ap b{color:var(--accent);letter-spacing:2px}
+#gtabs{width:100%}#gtabs button{flex:1}
+#gbody{overflow:auto;flex:1;min-height:60px;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-content:start;min-height:60px}
+#gbody>p,#gbody>.gnat{grid-column:1/-1}
+.gcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:none;border-radius:12px;padding:10px 12px;min-height:56px}
+.gcard:hover:not(:disabled){background:var(--accent2);border-color:var(--accent)}
+.gcard small{color:var(--mute);font-size:12px}
+.gcard:disabled,.gbtns button:disabled{opacity:.45;cursor:default}
+.gnat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.gnat small{display:block;color:var(--mute);font-size:12px}
+.gnat.offer{background:light-dark(#e6f4ea,#14301d);border-radius:10px;padding:8px 10px}
+.gbtns{display:flex;gap:6px;flex-wrap:wrap}
+.gbtns button{border:1px solid var(--line);background:none;border-radius:16px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;color:var(--accent)}
+.gbtns button.danger{color:#d93025}
+.bad{color:#d93025}
+.gnote{margin:2px 0;color:var(--mute);font-size:13px}
+.glog{margin:0;padding:4px 2px;font-size:13px;border-bottom:1px solid var(--line)}
+.glog small{color:var(--mute)}
+.glog.year{font-weight:700;color:var(--mute);border:0;padding-top:8px}
+.glog.good{color:#188038}.glog.bad,.glog.war{color:#d93025}.glog.peace{color:#1a73e8}.glog.me{font-weight:600}
+body.playing #warBtn,body.playing #warp{display:none!important}
 #foot{display:flex;justify-content:space-between;gap:4px 10px;font-size:12px;color:var(--mute);flex-wrap:wrap;margin-top:8px}
 #foot a{color:inherit}
 #tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:13px;z-index:7;display:none;max-width:260px}
 #load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);color:#cfd8e8;font-weight:600;z-index:3;pointer-events:none;text-align:center;max-width:calc(100% - 32px)}
 #busy{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:16px;font-size:13px;display:none}
-@media(max-width:700px){#go,.olbl,#foot .k,.lg{display:none}#tl{padding:10px 10px 8px;bottom:8px;width:calc(100% - 16px)}#ticks span.m{display:none}#opts{gap:6px}.seg button{min-width:34px;padding:0 8px}#top{top:8px;left:8px}#ctl{top:8px;right:8px}#busy{top:62px}}
+@media(max-width:700px){#game{bottom:8px;width:calc(100% - 16px);padding:10px;max-height:58vh}#gname{font-size:20px}.gbadge{display:none}#gbody{grid-template-columns:1fr}#endTurn{padding:0 14px}
+#go,.olbl,#foot .k,.lg{display:none}#tl{padding:10px 10px 8px;bottom:8px;width:calc(100% - 16px)}#ticks span.m{display:none}#opts{gap:6px}.seg button{min-width:34px;padding:0 8px}#top{top:8px;left:8px}#ctl{top:8px;right:8px}#busy{top:62px}}
 @media(max-width:380px){#prev,#next{display:none}}
 </style>
 </head>
@@ -128,11 +166,12 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <label><input type="checkbox" id="wdChk" checked> Capitals &amp; flags from Wikidata</label>
   </div>
   <div class="grp card"><button id="warBtn" aria-label="Wars at this date" aria-expanded="false" title="Wars at this date"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M15 15l-2.2 2.2M15 15l2.2-2.2M17 17l3 3M20 4 9 15M9 15l2.2 2.2M9 15l-2.2-2.2M7 17l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="warN"></span></button></div>
-  <div id="warp" class="card" role="dialog" aria-label="Wars at this date"></div>
   <div class="grp card"><button id="home" aria-label="Reset view" title="Reset view"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
+  <div id="warp" class="card" role="dialog" aria-label="Wars at this date"></div>
 </div>
 
 <div id="tl" class="card">
+  <div class="mode"><div class="seg" role="group" aria-label="Mode"><button aria-pressed="true">Explore history</button><button id="toPlay" aria-pressed="false">Play a nation</button></div></div>
   <div id="tlhead">
     <button id="prev" class="round" aria-label="Step back"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
     <button id="play" class="round" aria-label="Play through time"><svg id="pico" width="20" height="20" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
@@ -149,6 +188,13 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v="900">Slow</button><button data-v="400">Med</button><button data-v="150">Fast</button></div>
   </div>
   <div id="foot"><span><span class="lg">Borders: </span><a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener">CShapes 2.0</a> (1886–2019, exact dates) · <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> (CC BY 4.0) · <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> · imagery <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">© Esri</a>, Maxar, Earthstar Geographics · <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a><span class="lg"> (capitals &amp; flags before 1816, wars; CC0) · flags: Wikimedia Commons · capitals: CShapes, peacesciencer · borders simplified for display · map: <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a></span></span><span class="k">Drag · scroll to zoom · right-drag tilts · ← → step · space plays</span></div>
+</div>
+<div id="game" class="card" hidden>
+  <div class="mode"><div class="seg" role="group" aria-label="Mode"><button id="gExit" aria-pressed="false">Explore history</button><button aria-pressed="true">Play a nation</button></div><span class="gbadge">Alternate history · game</span></div>
+  <div id="ghead"><span id="gflag"></span><div id="gtitle"><div id="gname"></div><div id="gsub"></div></div><button id="endTurn" class="pill solid">End turn</button></div>
+  <div id="gstats"></div>
+  <div id="gtabs" class="seg"><button data-v="act">Decisions</button><button data-v="dip">Diplomacy</button><button data-v="war">War</button><button data-v="news">News</button></div>
+  <div id="gbody"></div>
 </div>
 <div id="tip" class="card"></div>
 
@@ -343,6 +389,7 @@ let act='A',fadeT=1,fadeRaf=0,waitTok=0;
 const other=P=>P==='A'?'B':'A';
 const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function buildFC(){
+  if(window.Game&&Game.inPlay&&Game.inPlay())return Game.buildFC();
   const fs=[];let uid=0;
   for(const f of feats)fs.push({type:'Feature',id:uid,properties:{uid:uid++,n:f.n,k:'p',col:f.col,sub:!!(f.o||f.m)},geometry:f.geo});
   for(const f of conts)fs.push({type:'Feature',id:uid,properties:{uid:uid++,n:f.n,k:'c'},geometry:f.geo});
@@ -370,7 +417,7 @@ function pushData(animate){
 let shownOnce=false;
 const fadeOf=P=>P===act?fadeT:1-fadeT;
 function setOpacity(){
-  if(!mapReady)return;const S=base==='sat',lo=S?.38:.82,hi=S?.6:1,hot=['boolean',['feature-state','hot'],false];
+  if(!mapReady)return;const S=base==='sat',g=window.Game&&Game.inPlay&&Game.inPlay(),lo=S?(g?.55:.38):.82,hi=S?(g?.75:.6):1,hot=['boolean',['feature-state','hot'],false];
   const isSel=['==',['get','n'],sel?sel.n:'\u0000'];
   for(const P of ['A','B']){const a=fadeOf(P);
     map.setPaintProperty(P+'fill','fill-opacity',fill==='none'?0:['*',a,['case',['any',hot,isSel],hi,lo]]);
@@ -381,9 +428,10 @@ function styleLayers(){
   map.setLayoutProperty('sat','visibility',S?'visible':'none');
   map.setLayoutProperty('land','visibility',S?'none':'visible');
   map.setPaintProperty('sea','background-color',S?'#0b1a33':'#4f7fad');
-  const ink=S?'255,255,255':'40,35,30',isSel=['==',['get','n'],sel?sel.n:'\u0000'];
+  const ink=S?'255,255,255':'40,35,30',isSel=['==',['get','n'],sel?sel.n:'\u0000'],g=window.Game&&Game.inPlay&&Game.inPlay();
   for(const P of ['A','B']){
-    map.setPaintProperty(P+'line-p','line-color',['case',['get','sub'],`rgba(${ink},.45)`,`rgba(${ink},.8)`]);
+    map.setPaintProperty(P+'line-p','line-color',g?`rgba(${ink},.22)`:['case',['get','sub'],`rgba(${ink},.45)`,`rgba(${ink},.8)`]);
+    map.setPaintProperty(P+'sel-halo','line-width',g?2:4);map.setPaintProperty(P+'sel-line','line-width',g?1.2:2);
     map.setPaintProperty(P+'line-c','line-color',`rgba(${ink},.9)`);map.setPaintProperty(P+'line-r','line-color',`rgba(${ink},.7)`);
     map.setFilter(P+'sel-halo',['all',['==',['get','k'],'p'],isSel]);map.setFilter(P+'sel-line',['all',['==',['get','k'],'p'],isSel]);
   }
@@ -443,6 +491,7 @@ function proj(ll){
 function draw(){
   if(!W||!mapReady)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
   const S=base==='sat',boxes=[];
+  if(window.Game&&Game.on&&Game.draw(ctx,S))return;
   const capDrawn=showCaps?drawCaps(boxes,S):[];
   if(showLabels)labels(boxes,S);
   if(showFlags)drawFlags(boxes,capDrawn);
@@ -475,7 +524,7 @@ function drawFlags(boxes,capDrawn){
   for(const [x,y,c,sf] of [...capDrawn].sort((a,b)=>((b[3]&&b[3].la)||0)-((a[3]&&a[3].la)||0))){
     const f=featByName.get(c[3]);if(!f||done.has(f.n))continue;const F=flagOf(f);if(!F)continue;
     if(c[6]===1&&k<2)continue;           // colonies carry the ruling power's flag: only when zoomed in
-    if(put(F,x,y-5))done.add(f.n)}
+    if(put(F,x,y-10))done.add(f.n)}
   for(const f of feats){if(done.has(f.n)||!big(f))continue;if(showCaps&&caps.some(c=>c[3]===f.n))continue;
     const F=flagOf(f);if(!F)continue;if(f.o&&k<2)continue;
     const p=proj(f.lp);if(p&&put(F,p[0],p[1]-13))done.add(f.n)}
@@ -484,7 +533,7 @@ function drawFlags(boxes,capDrawn){
 let warPts=[];
 function drawWars(S){
   warPts=[];const k=viewK(),seen=new Map();
-  for(const w of warsNow){if(w[6]==null)continue;const p=proj([w[6],w[7]]);if(!p||p[0]<-12||p[0]>W+12||p[1]<-12||p[1]>H+12)continue;
+  for(const w of warsNow)for(const pl of w[6]){const p=proj([pl[0],pl[1]]);if(!p||p[0]<-12||p[0]>W+12||p[1]<-12||p[1]>H+12)continue;
     const key=Math.round(p[0]/6)+','+Math.round(p[1]/6),n=seen.get(key)||0;seen.set(key,n+1);
     const x=p[0]+n*9,y=p[1]-n*3,r=k<2?8:9.5;warPts.push([x,y,w]);
     ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=w===selWar?'#1a73e8':'#b3261e';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#fff';ctx.stroke();
@@ -565,6 +614,9 @@ function featAt(x,y){
 let hq=0;
 function hoverAt(x,y){
   if(matchMedia('(hover:none)').matches)return;cancelAnimationFrame(hq);
+  if(window.Game&&Game.inPlay&&Game.inPlay()){hq=requestAnimationFrame(()=>{const hit=map.queryRenderedFeatures([x,y],{layers:[act+'fill']})[0],t=$('tip');
+    if(hit){t.innerHTML=Game.tip(hit.id);t.style.display='block';t.style.left=Math.min(x+14,W-t.offsetWidth-8)+'px';t.style.top=Math.min(y+14,H-t.offsetHeight-8)+'px';map.getCanvas().style.cursor='pointer'}else{t.style.display='none';map.getCanvas().style.cursor=''}
+    if((hit&&hit.id)!==hoverUid)setHover(hit?{}:null,hit&&hit.id)});return}
   hq=requestAnimationFrame(()=>{const wr=showWars?warAt(x,y):null,c=!wr&&showCaps?capAt(x,y):null,h=c||wr?null:featAt(x,y),f=h&&h[0],t=$('tip');
     if(wr){t.innerHTML=`<b>${esc(wr[0])}</b><br><span style="color:var(--mute)">${esc(warSpan(wr))}</span>`}
     else if(c){t.innerHTML=`<b>${esc(c[0])}</b><br><span style="color:var(--mute)">Capital of ${esc(clean(c[3]))}${c[7]?' · Wikidata':''}</span>`}
@@ -573,7 +625,9 @@ function hoverAt(x,y){
     else{t.style.display='none';map.getCanvas().style.cursor=''}
     if(f!==hover)setHover(f,h&&h[1])});
 }
-function clickAt(x,y){const wr=showWars?warAt(x,y):null;if(wr){showWar(wr);return}
+function clickAt(x,y){
+  if(window.Game&&Game.inPlay&&Game.inPlay()){const hit=map.queryRenderedFeatures([x,y],{layers:[act+'fill']})[0];Game.click(hit?hit.id:null);return}
+  const wr=showWars?warAt(x,y):null;if(wr){showWar(wr);return}
   const c=showCaps?capAt(x,y):null;let f=null;
   if(c){f=featByName.get(c[3])||(featAt(x,y)||[])[0]}else f=(featAt(x,y)||[])[0];
   selWar=null;if(f){sel=f;showInfo(f)}else{sel=null;closeInfo()}styleLayers();redraw()}
@@ -604,32 +658,36 @@ function showInfo(f){
   ${fl&&f.o?'<p>Flag shown is the ruling power’s</p>':''}
   ${r[7]==='h'?'<p>Approximate prehistoric cultural region</p>':''}
   ${wdNote?`<p class="src">${wdNote}</p>`:''}
-  <div class="row"><button class="pill solid" id="fly">Zoom to</button><button class="pill" id="jstart">Its start</button><button class="pill" id="jend">Its end</button>
+  ${window.Game&&Game.mode==='pick'?`<div class="row"><button class="pill solid" id="playAs">Play as ${esc(clean(f.o||f.n))}</button></div>`:''}
+  <div class="row"><button class="pill${window.Game&&Game.mode==='pick'?'':' solid'}" id="fly">Zoom to</button><button class="pill" id="jstart">Its start</button><button class="pill" id="jend">Its end</button>
   ${r[7]!=='h'?`<a class="pill" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(clean(wiki))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
   i.style.display='block';
   const im=i.querySelector('img.flag');if(im)im.onerror=()=>im.remove();
   i.querySelector('.x').onclick=()=>{sel=null;closeInfo();styleLayers()};
+  if($('playAs'))$('playAs').onclick=()=>{sel=null;Game.start(f)};
   $('fly').onclick=()=>flyToFeat(sel||f);
   const go=k=>{stopIf();setDate({y:kY(k),m:kM(k)-1,d:kD(k)})};
   $('jstart').onclick=()=>go(r[5]);$('jend').onclick=()=>go(r[6]);
 }
 const stopIf=()=>{if(playing)stop()};
 function closeInfo(){$('info').style.display='none';if(selWar){selWar=null;redraw()}}
+function flyToPlaces(pl){if(pl.length===1){map.flyTo({center:[pl[0][0],pl[0][1]],zoom:Math.max(map.getZoom(),4.5),duration:1100});return}
+  const xs=pl.map(p=>p[0]),ys=pl.map(p=>p[1]),pad=tlPad();map.fitBounds([[Math.min(...xs),Math.max(-80,Math.min(...ys))],[Math.max(...xs),Math.min(80,Math.max(...ys))]],{padding:{top:pad.top+40,bottom:pad.bottom+40,left:60,right:60},maxZoom:5,duration:1100})}
 const warSpan=w=>w[5]?`${fk(w[3])} – ${fk(w[4])}`:`began ${fk(w[3])} · end date not recorded`;
 function showWar(w){
   sel=null;selWar=w;styleLayers();redraw();closeWars();const i=$('info');
-  const where=w[9]==='c'?'':w[9]==='l'?`<p>Where <b>${esc(w[8])}</b></p>`:'<p>Wikidata records no place for this war, so it has no marker.</p>';
+  const where=w[7]==='c'?'':w[7]==='l'?`<p>Where <b>${w[6].map(p=>esc(p[2])).join(', ')}</b></p>`:'<p>Wikidata records no place for this war, so it has no marker.</p>';
   i.innerHTML=`<button class="x" aria-label="Close">×</button><h2>${esc(w[0])}</h2>
   <p>${esc(w[2][0].toUpperCase()+w[2].slice(1))} · <b>${esc(warSpan(w))}</b></p>${where}
-  ${w[11].length?`<p>Fought by <b>${w[11].map(esc).join(', ')}</b></p>`:''}
+  ${w[9].length?`<p>Fought by <b>${w[9].map(esc).join(', ')}</b></p>`:''}
   ${w[5]?'':'<p>Shown on the map only during the year it began.</p>'}
   <p class="src">From ${wdLink(w[1])}.</p>
-  <div class="row">${w[6]!=null?'<button class="pill solid" id="wfly">Zoom to</button>':''}<button class="pill" id="wstart">Its start</button>${w[5]?'<button class="pill" id="wend">Its end</button>':''}
-  ${w[10]?`<a class="pill" href="https://en.wikipedia.org/wiki/${encodeURIComponent(w[10].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
+  <div class="row">${w[6].length?'<button class="pill solid" id="wfly">Zoom to</button>':''}<button class="pill" id="wstart">Its start</button>${w[5]?'<button class="pill" id="wend">Its end</button>':''}
+  ${w[8]?`<a class="pill" href="https://en.wikipedia.org/wiki/${encodeURIComponent(w[8].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
   i.style.display='block';
   i.querySelector('.x').onclick=()=>closeInfo();
   const go=k=>{stopIf();setDate({y:kY(k),m:kM(k)-1,d:kD(k)})};
-  if($('wfly'))$('wfly').onclick=()=>map.flyTo({center:[w[6],w[7]],zoom:Math.max(map.getZoom(),4.5),duration:1100});
+  if($('wfly'))$('wfly').onclick=()=>flyToPlaces(w[6]);
   $('wstart').onclick=()=>go(w[3]);if($('wend'))$('wend').onclick=()=>go(w[4]);
 }
 function updateWars(){
@@ -638,10 +696,10 @@ function updateWars(){
   if($('warp').style.display==='block')listWars();
 }
 function listWars(){
-  const p=$('warp'),ws=[...warsNow].sort((a,b)=>(b[6]!=null)-(a[6]!=null)||a[3]-b[3]);
+  const p=$('warp'),ws=[...warsNow].sort((a,b)=>(b[6].length>0)-(a[6].length>0)||a[3]-b[3]);
   p.innerHTML=`<h3>${WARS?`${ws.length} war${ws.length===1?'':'s'} on ${esc(fmtDate())}`:'Loading wars…'}</h3>`+
-    (ws.length?ws.map((w,i)=>`<button data-i="${i}"><span>${esc(w[0])}</span><small>${esc(warSpan(w))}${w[6]==null?' · no place recorded':''}</small></button>`).join(''):(WARS?'<div class="none">No wars recorded in Wikidata for this date.</div>':''));
-  p.onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=ws[+b.dataset.i];showWar(w);if(w[6]!=null)map.flyTo({center:[w[6],w[7]],zoom:Math.max(map.getZoom(),3),duration:1000})};
+    (ws.length?ws.map((w,i)=>`<button data-i="${i}"><span>${esc(w[0])}</span><small>${esc(warSpan(w))}${w[6].length?'':' · no place recorded'}</small></button>`).join(''):(WARS?'<div class="none">No wars recorded in Wikidata for this date.</div>':''));
+  p.onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=ws[+b.dataset.i];showWar(w);if(w[6].length)flyToPlaces(w[6])};
 }
 const closeWars=()=>{$('warp').style.display='none';$('warBtn').setAttribute('aria-expanded','false')};
 $('warBtn').onclick=()=>{if($('warp').style.display==='block'){closeWars();return}closeLayers();listWars();$('warp').style.display='block';$('warBtn').setAttribute('aria-expanded','true')};
@@ -693,7 +751,7 @@ $('play').onclick=togglePlay;$('prev').onclick=()=>{stopIf();step(-1)};$('next')
 let rt=0;$('rng').addEventListener('input',e=>{stopIf();const y=posToYear(+e.target.value);date.y=y===0?1:y;$('yrbig').textContent=fmtDate();clearTimeout(rt);rt=setTimeout(()=>setDate({...date}),60)});
 $('rng').addEventListener('change',()=>setDate({...date}));
 $('go').addEventListener('submit',e=>{e.preventDefault();const p=parseDate($('yin').value);$('yin').value='';if(!p){$('yin').placeholder='Try 1914 or 28 Jun 1914';return}stopIf();setDate({y:p.y,m:p.m??date.m,d:p.d??date.d});$('yin').blur()});
-document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(window.Game&&Game.on&&/Arrow|^ $/.test(e.key))return;
   if(e.key==='ArrowRight'){e.preventDefault();stopIf();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopIf();step(-1)}
   else if(e.key===' '&&!e.target.matches('button')){e.preventDefault();togglePlay()}else if(e.key==='+'||e.key==='=')$('zin').click();else if(e.key==='-')$('zout').click();
   else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='Escape'){closeLayers();closeWars()}});
@@ -706,6 +764,11 @@ function buildTimeline(){
   $('ticks').innerHTML=marks.map(([y,l,m])=>`<span class="${m?'m':''}" style="left:${yearToPos(y)/100}%">${l}</span>`).join('');
 }
 $('ystep').style.display='none';
+$('toPlay').onclick=()=>{stopIf();closeWars();window.Game&&Game.pick()};
+/* What game.js needs from the map page. */
+window.CG={get feats(){return feats},get shownK(){return shownK},get W(){return W},get H(){return H},
+  colorOf,clean,esc,fy,fk,proj,viewK,radiusPx,flagOf,flyToFeat,closeInfo,redraw,setDate,showDate,
+  pushData:a=>pushData(a),setSel:n=>{sel=n?{n}:null;styleLayers()}};
 W=innerWidth;H=innerHeight;resize();
 Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/land.json').then(r=>r.json()),fetch('data/capitals.json').then(r=>r.json())]).then(([idx,l,cp])=>{
   chunks=idx.chunks;NM=idx.names;CAPS=cp;landFC={type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:l.map(p=>p.map(decRing))}};
@@ -717,5 +780,6 @@ Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/land.json').
 if(document.fonts)document.fonts.ready.then(redraw);
 }
 </script>
+<script src="game.js"></script>
 </body>
 </html>

@@ -11,8 +11,20 @@ what you are doing in plain language, keep steps small, and show them how to pre
   Borders/fills/flag patterns are MapLibre layers fed from a GeoJSON source that is replaced on every date change.
   Names and capitals are drawn on a transparent canvas (`#ov`) above the map using `map.project`, hidden when behind
   the globe (`map.transform.isLocationOccluded`). d3 v7 (`vendor/`) is still used for spherical maths.
-  Features: globe/flat views, satellite/atlas base, fill by colour/flag/none, capitals, search, info cards,
-  timeline with day/month/year stepping and playback. `window.cgMap` exposes the map for debugging.
+  Features: globe/flat views, satellite/atlas base, fill by colour or borders only, capitals with small flag icons
+  above them (above the name when no capital is known; colonies' ruler flags only when zoomed in), search, info cards,
+  timeline with day/month/year stepping and playback, wars layer. `window.cgMap` exposes the map for debugging.
+- Border changes cross-fade: two identical layer sets (A/B sources `natA`/`natB`); a new date fills the hidden set,
+  which fades in while the old one fades out. Shapes are never interpolated or morphed (owner rule below).
+- Wars: `data/wars.json` from `build/wars.py` (Wikidata instances of war Q198 + subclasses). Each row:
+  `[name, qid, kind, fromKey, toKey, endKnown, lon, lat, place, placeKind('c' own coords | 'l' location coords | ''),
+  enwikiTitle, participants[]]`. Wars with no end date show only in their start year; wars with no place are listed
+  (swords button) but get no marker. Dates coarser than a year are dropped.
+- Play mode (`game.js`, window.Game; index.html exposes what it needs as window.CG): rules-based alternate-history
+  game chosen by the owner (no AI/API key). Starts from the real map on the chosen date; provinces = each feature
+  cut by a 3° grid (slivers merged); nation = feature owner (`o`) or itself. Turn = 1 year, 3 actions per turn;
+  gold/troops/stability/taxes/infrastructure, relations, alliances, war/peace, battles, revolts, random events,
+  simple AI. Saved in localStorage (`cg-game1`). Always labelled "Alternate history"; Explore mode stays real.
 - Wikidata (live, in the visitor's browser): for every visible Cliopatria polity with a Wikidata ID, the page queries
   query.wikidata.org for capitals (P36 + coordinates P625) and flags (P41) with start/end qualifiers (P580/P582),
   80 IDs per request, cached 30 days in localStorage. Rules applied:
@@ -45,15 +57,18 @@ re-download the sources and update the paths before re-running.
   capitals, colony status and owner. 2020–2024 currently repeats the 2019 borders.
 - Capitals 1816–1885: peacesciencer (github.com/svmiller/peacesciencer, `data/gw_capitals.rda`, `gw_states.rda`).
 - Flags: github.com/kent1D/svg-flags (public domain, from Wikimedia Commons). Satellite imagery: Esri World Imagery. Map library: MapLibre GL JS (BSD-3).
+- Wars: Wikidata (CC0), via build/wars.py (query service for names/places/participants, wbgetentities API for dates;
+  answers cached in build/.wikidata-cache/, which is git-ignored). Flag start limits: build/fix_flags.py.
 Keep the attribution footer in index.html in step with the sources used.
 
 ## Rules from the owner
 - Use only real, sourced data. Never invent or interpolate borders between dates; if data is missing, say so in the UI.
+  (Exception agreed with the owner: Play mode is a game and is clearly labelled as alternate history.)
 - Show period-correct names and flags (a flag appears only while that design was actually in use).
 - Keep it as easy to use as Google Maps / Google Earth, on phones as well as desktop.
 
 ## Suggested next steps (agree the order with the owner)
-1. Put the project in a git repository and host it (GitHub Pages, Netlify, Vercel or Cloudflare Pages), so it has a real URL.
+1. DONE: GitHub repo Spagz11/chronoglobe-, GitHub Pages from `main` root.
 2. DONE: MapLibre globe + Esri World Imagery. Possible extras: 3D terrain (needs a DEM tile source), and checking
    Esri's terms for heavy/commercial use (an ArcGIS location-services key may then be required).
 3. DONE (live in browser): Wikidata capitals and flags. Still open: inception/dissolution dates (P571/P576), and
