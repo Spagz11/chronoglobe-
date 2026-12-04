@@ -2,784 +2,143 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chronoglobe</title>
+<meta name="description" content="A satellite globe of world history: borders, capitals, flags, wars and battles on any date from prehistory to today.">
+<meta name="theme-color" content="#0b1220">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&family=EB+Garamond:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=EB+Garamond:wght@500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/maplibre-gl.css">
-<style>
-/* VOICE: calm, confident, a tool you just use, like a map app
-   IDEA: a globe in space with a time dial; scrub the dial, the world redraws
-   PICTURE: the full-bleed satellite globe itself, edge to edge
-   COLOUR and TYPE: deep space navy, satellite earth, atlas tints or flags; Figtree UI, EB Garamond map labels
-   LAYOUT: floating search top-left, controls and layers right, timeline card along the bottom */
-:root{color-scheme:light dark;--panel:light-dark(#ffffffee,#161b26ee);--ink:light-dark(#141821,#eef1f6);--mute:light-dark(#5b6372,#9aa3b2);--line:light-dark(#e3e6ec,#2a3140);--accent:#1a73e8;--accent2:light-dark(#e8f0fe,#1d2f4f);--seg:light-dark(#f1f3f6,#222a38);--shadow:0 2px 6px #0003,0 8px 24px #0002}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden}
-body{background:radial-gradient(ellipse at 50% 40%,#132038 0%,#070b14 70%);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-canvas.layer{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
-#map{position:fixed;inset:0}
-#map .maplibregl-canvas{outline:none}
-.card{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:14px;box-shadow:var(--shadow)}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-#top{position:fixed;top:12px;left:12px;width:min(380px,calc(100% - 84px));z-index:5}
-#search{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 14px;border-radius:26px}
-#search svg{flex:none;opacity:.6}
-#q{flex:1;border:0;background:none;font:16px Figtree,sans-serif;color:var(--ink);height:44px;outline:none}
-#q::placeholder{color:var(--mute)}
-#clr{border:0;background:none;width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--mute);display:none}
-#res{margin-top:6px;max-height:min(50vh,420px);overflow:auto;padding:6px;display:none}
-#res button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;min-height:44px;align-items:center}
-#res button:hover,#res button.on{background:var(--accent2)}
-#res small{color:var(--mute);white-space:nowrap;font-size:13px}
-#res .none{padding:12px;color:var(--mute)}
-#info{margin-top:8px;padding:16px 18px;display:none;position:relative;max-height:calc(100vh - 340px);overflow:auto}
-#info h2{font:600 26px/1.1 'EB Garamond',serif;margin:0 30px 6px 0;text-wrap:balance}
-#info .flag{display:block;height:40px;width:auto;border-radius:3px;box-shadow:0 0 0 1px #0002;margin-bottom:10px}
-#info .x{position:absolute;right:8px;top:8px;border:0;background:none;width:40px;height:40px;border-radius:50%;font-size:20px;color:var(--mute)}
-#info p{margin:4px 0;color:var(--mute);font-size:14px}
-#info p b{color:var(--ink);font-weight:600}
-#info p.src{font-size:12px}
-#info p.src a{color:inherit}
-#info .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.pill{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--accent);font-weight:600;font-size:14px;text-decoration:none}
-.pill.solid{background:var(--accent);color:#fff;border-color:var(--accent)}
-#ctl{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:8px;z-index:6;align-items:flex-end}
-#ctl .grp{display:flex;flex-direction:column;overflow:hidden}
-#ctl .grp>button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;font-size:22px;font-weight:500}
-#ctl .grp>button+button{border-top:1px solid var(--line)}
-#ctl .grp>button:hover{background:var(--accent2)}
-#layers{display:none;padding:12px;width:244px}
-#layers h3{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--mute)}
-#layers .seg{width:100%;margin-bottom:12px}#layers .seg button{flex:1}
-#warBtn{position:relative}
-#warN{position:absolute;right:2px;top:2px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#b3261e;color:#fff;font:700 11px/17px Figtree,sans-serif;display:none}
-#warp{display:none;padding:8px;width:min(300px,calc(100vw - 24px));max-height:min(52vh,460px);overflow:auto}
-#warp h3{margin:4px 8px 6px;font-size:13px;font-weight:600;color:var(--mute)}
-#warp button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:10px;min-height:44px}
-#warp button:hover{background:var(--accent2)}
-#warp small{color:var(--mute);font-size:12px}
-#warp .none{padding:8px 10px;color:var(--mute);font-size:14px}
-#layers label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;cursor:pointer}
-#layers input{width:20px;height:20px;accent-color:var(--accent)}
-#tl{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(940px,calc(100% - 24px));padding:12px 16px 10px;z-index:4}
-#tlhead{display:flex;align-items:center;gap:10px}
-.round{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:none;display:grid;place-items:center}
-#play{width:50px;height:50px;border:0;background:var(--accent);color:#fff}
-#yr{display:flex;flex-direction:column;flex:1;line-height:1.1}
-#yrbig{font:800 clamp(22px,4vw,34px)/1 Figtree,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#yrsub{color:var(--mute);font-size:13px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#go{flex:none}
-#yin{width:150px;height:44px;border:1px solid var(--line);border-radius:10px;background:none;color:var(--ink);font:16px Figtree,sans-serif;padding:0 10px;text-align:right}
-#trk{position:relative;margin:8px 0 0;height:44px}
-#rng{position:absolute;inset:0;width:100%;margin:0;background:none;-webkit-appearance:none;appearance:none;height:44px;cursor:pointer;z-index:2}
-#rng::-webkit-slider-runnable-track{height:6px;background:transparent}
-#rng::-moz-range-track{height:6px;background:transparent}
-#rng::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--accent);margin-top:-8px;box-shadow:0 1px 4px #0005}
-#rng::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:5px solid var(--accent)}
-#bar{position:absolute;left:11px;right:11px;top:19px;height:6px;border-radius:3px;display:flex;overflow:hidden;background:var(--line)}
-#bar i{display:block;height:100%}
-#ticks{position:absolute;left:11px;right:11px;top:30px;height:14px;font-size:11px;color:var(--mute)}
-#ticks span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-#opts{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.seg{display:inline-flex;background:var(--seg);border-radius:10px;padding:3px;gap:2px}
-.seg button{border:0;background:none;min-height:36px;min-width:40px;padding:0 10px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px #0003}
-.olbl{font-size:12px;color:var(--mute);margin-right:-8px}
-.mode{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
-.mode .seg button{min-height:34px;font-size:13px}
-.gbadge{font-size:12px;font-weight:600;color:#b06000;background:light-dark(#fff4e0,#3a2a10);padding:4px 10px;border-radius:12px}
-#game{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(940px,calc(100% - 24px));padding:12px 16px;z-index:4;display:flex;flex-direction:column;max-height:min(62vh,560px)}
-#game[hidden]{display:none}
-#ghead{display:flex;align-items:center;gap:12px;flex-shrink:0}
-#game>.mode,#gtabs{flex-shrink:0}
-#gflag img{height:34px;width:auto;border-radius:3px;box-shadow:0 0 0 1px #0002;display:block}
-#gtitle{flex:1}
-#gname{font:600 24px/1.1 'EB Garamond',serif}
-#gsub{color:var(--mute);font-size:13px;margin-top:2px}
-#endTurn{min-height:46px;padding:0 20px;font-size:15px}
-#gstats{display:flex;gap:6px;margin:10px 0 8px;overflow-x:auto;flex-shrink:0}
-#gstats:empty{display:none}
-.st{flex:1 0 auto;min-width:72px;background:var(--seg);border-radius:10px;padding:6px 10px;display:flex;flex-direction:column;line-height:1.15}
-.st small{color:var(--mute);font-size:11px}.st b{font-size:17px;font-variant-numeric:tabular-nums}
-.st.ap b{color:var(--accent);letter-spacing:2px}
-#gtabs{width:100%}#gtabs button{flex:1}
-#gbody{overflow:auto;flex:1;min-height:60px;margin-top:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;align-content:start;min-height:60px}
-#gbody>p,#gbody>.gnat{grid-column:1/-1}
-.gcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:none;border-radius:12px;padding:10px 12px;min-height:56px}
-.gcard:hover:not(:disabled){background:var(--accent2);border-color:var(--accent)}
-.gcard small{color:var(--mute);font-size:12px}
-.gcard:disabled,.gbtns button:disabled{opacity:.45;cursor:default}
-.gnat{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.gnat small{display:block;color:var(--mute);font-size:12px}
-.gnat.offer{background:light-dark(#e6f4ea,#14301d);border-radius:10px;padding:8px 10px}
-.gbtns{display:flex;gap:6px;flex-wrap:wrap}
-.gbtns button{border:1px solid var(--line);background:none;border-radius:16px;min-height:36px;padding:0 12px;font-size:13px;font-weight:600;color:var(--accent)}
-.gbtns button.danger{color:#d93025}
-.bad{color:#d93025}
-.gnote{margin:2px 0;color:var(--mute);font-size:13px}
-.glog{margin:0;padding:4px 2px;font-size:13px;border-bottom:1px solid var(--line)}
-.glog small{color:var(--mute)}
-.glog.year{font-weight:700;color:var(--mute);border:0;padding-top:8px}
-.glog.good{color:#188038}.glog.bad,.glog.war{color:#d93025}.glog.peace{color:#1a73e8}.glog.me{font-weight:600}
-body.playing #warBtn,body.playing #warp{display:none!important}
-#foot{display:flex;justify-content:space-between;gap:4px 10px;font-size:12px;color:var(--mute);flex-wrap:wrap;margin-top:8px}
-#foot a{color:inherit}
-#tip{position:fixed;pointer-events:none;padding:6px 10px;border-radius:8px;font-size:13px;z-index:7;display:none;max-width:260px}
-#load{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);color:#cfd8e8;font-weight:600;z-index:3;pointer-events:none;text-align:center;max-width:calc(100% - 32px)}
-#busy{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:6;padding:6px 12px;border-radius:16px;font-size:13px;display:none}
-@media(max-width:700px){#game{bottom:8px;width:calc(100% - 16px);padding:10px;max-height:58vh}#gname{font-size:20px}.gbadge{display:none}#gbody{grid-template-columns:1fr}#endTurn{padding:0 14px}
-#go,.olbl,#foot .k,.lg{display:none}#tl{padding:10px 10px 8px;bottom:8px;width:calc(100% - 16px)}#ticks span.m{display:none}#opts{gap:6px}.seg button{min-width:34px;padding:0 8px}#top{top:8px;left:8px}#ctl{top:8px;right:8px}#busy{top:62px}}
-@media(max-width:380px){#prev,#next{display:none}}
-</style>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3 2 8.5 12 14l10-5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m2 13 10 5.5L22 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-swords" viewBox="0 0 24 24"><path d="M4 4l11 11M15 15l-2.2 2.2M15 15l2.2-2.2M17 17l3 3M20 4 9 15M9 15l2.2 2.2M9 15l-2.2-2.2M7 17l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-3d" viewBox="0 0 24 24"><path d="M3 18 9 8l4 6 3-4 5 8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><path d="M12 3 15 12H9z" fill="#e5484d"/><path d="M12 21 9 12h6z" fill="currentColor" opacity=".55"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+</svg>
 <canvas id="stars" class="layer" aria-hidden="true"></canvas>
 <div id="map" aria-label="Interactive historical world map. Drag to move, pinch or scroll to zoom."></div>
 <canvas id="ov" class="layer" aria-hidden="true"></canvas>
-<div id="load">Loading the world…</div>
-<div id="busy" class="card">Loading borders…</div>
+<div id="load"><div class="spin"></div><span>Loading the world…</span></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <div id="top">
   <div id="search" class="card">
-    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-    <input id="q" type="search" placeholder="Search nations, empires, colonies…" autocomplete="off" aria-label="Search nations">
+    <button id="brand" aria-label="About Chronoglobe" title="About Chronoglobe"><span class="dot"></span></button>
+    <input id="q" type="search" placeholder="Search nations, empires, wars…" autocomplete="off" aria-label="Search nations and wars">
     <button id="clr" aria-label="Clear search">×</button>
+    <svg class="ic"><use href="#i-search"/></svg>
   </div>
   <div id="res" class="card" role="listbox"></div>
   <div id="info" class="card" aria-live="polite"></div>
 </div>
 
 <div id="ctl">
-  <div class="grp card"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">−</button></div>
-  <div class="grp card"><button id="lay" aria-label="Map layers" aria-expanded="false" title="Layers"><svg width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 2 8.5 12 14l10-5.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m2 13 10 5.5L22 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button></div>
-  <div id="layers" class="card">
-    <h3>Map</h3><div class="seg" id="baseSeg"><button data-v="sat">Satellite</button><button data-v="atlas">Atlas</button></div>
-    <h3>Nations shown as</h3><div class="seg" id="fillSeg"><button data-v="colour">Colours</button><button data-v="none">Borders only</button></div>
-    <h3>View</h3><div class="seg" id="projSeg"><button data-v="globe">Globe</button><button data-v="flat">Flat</button></div>
-    <label><input type="checkbox" id="capChk" checked> Capitals</label>
-    <label><input type="checkbox" id="lblChk" checked> Names</label>
-    <label><input type="checkbox" id="flagChk" checked> Flags at capitals</label>
-    <label><input type="checkbox" id="warChk" checked> Wars</label>
-    <label><input type="checkbox" id="wdChk" checked> Capitals &amp; flags from Wikidata</label>
+  <div class="grp card"><button id="zin" aria-label="Zoom in" title="Zoom in">+</button><button id="zout" aria-label="Zoom out" title="Zoom out">−</button></div>
+  <div class="grp card"><button id="compass" aria-label="Point north" title="Point north"><svg><use href="#i-compass"/></svg></button><button id="tilt" aria-label="3D terrain view" aria-pressed="false" title="3D terrain"><svg><use href="#i-3d"/></svg></button></div>
+  <div class="grp card">
+    <button id="lay" aria-label="Map layers" aria-expanded="false" title="Layers"><svg><use href="#i-layers"/></svg></button>
+    <button id="warBtn" aria-label="Wars at this date" aria-expanded="false" title="Wars at this date"><svg><use href="#i-swords"/></svg><span id="warN" class="badge"></span></button>
+    <button id="shareBtn" aria-label="Share this view" title="Share this view"><svg><use href="#i-share"/></svg></button>
+    <button id="home" aria-label="Show the whole globe" title="Whole globe"><svg><use href="#i-globe"/></svg></button>
   </div>
-  <div class="grp card"><button id="warBtn" aria-label="Wars at this date" aria-expanded="false" title="Wars at this date"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l11 11M15 15l-2.2 2.2M15 15l2.2-2.2M17 17l3 3M20 4 9 15M9 15l2.2 2.2M9 15l-2.2-2.2M7 17l-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="warN"></span></button></div>
-  <div class="grp card"><button id="home" aria-label="Reset view" title="Reset view"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c-3 3-3 14 0 17M12 3.5c3 3 3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button></div>
-  <div id="warp" class="card" role="dialog" aria-label="Wars at this date"></div>
+  <div id="layers" class="card panel" role="dialog" aria-label="Map layers">
+    <h3>Map</h3>
+    <div class="tiles" id="baseSeg"><button data-v="sat"><i class="sw sat"></i>Satellite</button><button data-v="atlas"><i class="sw atlas"></i>Atlas</button></div>
+    <h3>View</h3>
+    <div class="seg full" id="projSeg"><button data-v="globe">Globe</button><button data-v="flat">Flat map</button></div>
+    <div class="seg full" id="fillSeg"><button data-v="colour">Coloured nations</button><button data-v="none">Borders only</button></div>
+    <h3>Show on the map</h3>
+    <label class="sw-row"><span>Names</span><input type="checkbox" id="lblChk" checked></label>
+    <label class="sw-row"><span>Capitals</span><input type="checkbox" id="capChk" checked></label>
+    <label class="sw-row"><span>Flags at capitals</span><input type="checkbox" id="flagChk" checked></label>
+    <label class="sw-row"><span>Wars</span><input type="checkbox" id="warChk" checked></label>
+    <label class="sw-row"><span>Battles <small>past 12 months</small></span><input type="checkbox" id="batChk" checked></label>
+    <label class="sw-row"><span>3D terrain</span><input type="checkbox" id="terChk"></label>
+    <label class="sw-row"><span>Capitals &amp; flags from Wikidata</span><input type="checkbox" id="wdChk" checked></label>
+  </div>
+  <div id="warp" class="card panel" role="dialog" aria-label="Wars at this date"></div>
 </div>
 
-<div id="tl" class="card">
+<div id="tl" class="card sheet">
+  <button id="grab" aria-label="Show or hide timeline options" aria-expanded="true"><span></span></button>
   <div class="mode"><div class="seg" role="group" aria-label="Mode"><button aria-pressed="true">Explore history</button><button id="toPlay" aria-pressed="false">Play a nation</button></div></div>
   <div id="tlhead">
-    <button id="prev" class="round" aria-label="Step back"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-    <button id="play" class="round" aria-label="Play through time"><svg id="pico" width="20" height="20" viewBox="0 0 24 24"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
-    <button id="next" class="round" aria-label="Step forward"><svg width="18" height="18" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="prev" class="round" aria-label="Step back"><svg><use href="#i-prev"/></svg></button>
+    <button id="play" class="round" aria-label="Play through time"><svg id="pico"><use href="#i-play"/></svg></button>
+    <button id="next" class="round" aria-label="Step forward"><svg><use href="#i-next"/></svg></button>
     <div id="yr"><div id="yrbig">—</div><div id="yrsub">&nbsp;</div></div>
     <form id="go"><input id="yin" placeholder="Go to date" aria-label="Go to a year or date"></form>
   </div>
-  <div id="trk"><div id="bar"></div><div id="ticks"></div><input id="rng" type="range" min="0" max="10000" step="1" value="0" aria-label="Timeline"></div>
-  <div id="opts">
-    <span class="olbl">Step</span>
-    <div class="seg" id="unit" role="group" aria-label="Step unit"><button data-v="day">Day</button><button data-v="month">Month</button><button data-v="year">Year</button></div>
-    <div class="seg" id="ystep" role="group" aria-label="Years per step"><button data-v="1">1y</button><button data-v="5">5y</button><button data-v="10">10y</button><button data-v="50">50y</button></div>
-    <span class="olbl">Speed</span>
-    <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v="900">Slow</button><button data-v="400">Med</button><button data-v="150">Fast</button></div>
+  <div class="more">
+    <div id="trk"><canvas id="dens" aria-hidden="true"></canvas><div id="bar"></div><div id="ticks"></div><input id="rng" type="range" min="0" max="10000" step="1" value="0" aria-label="Timeline"></div>
+    <div id="opts">
+      <span class="olbl">Step</span>
+      <div class="seg" id="unit" role="group" aria-label="Step unit"><button data-v="day">Day</button><button data-v="month">Month</button><button data-v="year">Year</button></div>
+      <div class="seg" id="ystep" role="group" aria-label="Years per step"><button data-v="1">1y</button><button data-v="5">5y</button><button data-v="10">10y</button><button data-v="50">50y</button></div>
+      <span class="olbl">Speed</span>
+      <div class="seg" id="speed" role="group" aria-label="Playback speed"><button data-v="900">Slow</button><button data-v="400">Med</button><button data-v="150">Fast</button></div>
+      <button id="aboutBtn" class="linkish">Sources &amp; help</button>
+    </div>
   </div>
-  <div id="foot"><span><span class="lg">Borders: </span><a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener">CShapes 2.0</a> (1886–2019, exact dates) · <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> (CC BY 4.0) · <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> · imagery <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">© Esri</a>, Maxar, Earthstar Geographics · <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a><span class="lg"> (capitals &amp; flags before 1816, wars; CC0) · flags: Wikimedia Commons · capitals: CShapes, peacesciencer · borders simplified for display · map: <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a></span></span><span class="k">Drag · scroll to zoom · right-drag tilts · ← → step · space plays</span></div>
 </div>
-<div id="game" class="card" hidden>
+
+<div id="game" class="card sheet" hidden>
   <div class="mode"><div class="seg" role="group" aria-label="Mode"><button id="gExit" aria-pressed="false">Explore history</button><button aria-pressed="true">Play a nation</button></div><span class="gbadge">Alternate history · game</span></div>
   <div id="ghead"><span id="gflag"></span><div id="gtitle"><div id="gname"></div><div id="gsub"></div></div><button id="endTurn" class="pill solid">End turn</button></div>
   <div id="gstats"></div>
   <div id="gtabs" class="seg"><button data-v="act">Decisions</button><button data-v="dip">Diplomacy</button><button data-v="war">War</button><button data-v="news">News</button></div>
   <div id="gbody"></div>
 </div>
+
+<div id="modal" hidden><div class="scrim" data-close></div><div class="card dialog" role="dialog" aria-modal="true" aria-labelledby="mtitle"><button class="x" data-close aria-label="Close">×</button><div id="mbody"></div></div></div>
 <div id="tip" class="card"></div>
+
+<template id="welcomeT">
+  <h2 id="mtitle">Welcome to Chronoglobe</h2>
+  <p class="lead">A satellite globe of world history. Pick any day from prehistory to today and see the world as it was.</p>
+  <ul class="feat">
+    <li><b>Drag the timeline</b> or press ▶ to watch borders change.</li>
+    <li><b>Tap a nation</b> for its capital, flag and story; <b>tap ⚔</b> to see the wars going on.</li>
+    <li><b>Search</b> for any empire, kingdom or war.</li>
+    <li><b>Play a nation</b> to rewrite history yourself (clearly marked as a game).</li>
+  </ul>
+  <div class="row"><button class="pill solid" data-close>Start exploring</button><button class="pill" id="wPlay">Play a nation</button></div>
+</template>
+<template id="aboutT">
+  <h2 id="mtitle">Sources &amp; help</h2>
+  <p>Everything in “Explore history” comes from published datasets. Where data is missing, the map says so instead of guessing.</p>
+  <h3>Borders</h3>
+  <p><a href="https://icr.ethz.ch/data/cshapes/" target="_blank" rel="noopener">CShapes 2.0</a> (1886–2019, exact dates) · <a href="https://github.com/Seshat-Global-History-Databank/cliopatria" target="_blank" rel="noopener">Cliopatria</a> (3400 BCE–1885, yearly, CC BY 4.0) · <a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Historical Basemaps</a> (before 3400 BCE, approximate). Simplified for display; 2020–2024 repeats 2019.</p>
+  <h3>Capitals, flags, wars, battles</h3>
+  <p>Capitals: CShapes, <a href="https://github.com/svmiller/peacesciencer" target="_blank" rel="noopener">peacesciencer</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a> (CC0). Flags: <a href="https://github.com/kent1D/svg-flags" target="_blank" rel="noopener">svg-flags</a> and <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>, shown only while that design was in use. Wars and battles: Wikidata. Summaries: <a href="https://en.wikipedia.org/" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA).</p>
+  <h3>Map</h3>
+  <p>Satellite imagery <a href="https://www.arcgis.com/home/item.html?id=10df2279f9684e4a9f6a7f08febac2a9" target="_blank" rel="noopener">© Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community · Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a> (Mapzen) · Coastlines: Natural Earth · Map engine: <a href="https://maplibre.org/" target="_blank" rel="noopener">MapLibre</a>.</p>
+  <h3>Shortcuts</h3>
+  <p><kbd>←</kbd> <kbd>→</kbd> step through time · <kbd>Space</kbd> play · <kbd>/</kbd> search · <kbd>+</kbd> <kbd>−</kbd> zoom · right-drag or two fingers to tilt and turn.</p>
+  <h3>Install</h3>
+  <p>On a phone, use your browser’s “Add to Home Screen” to use Chronoglobe like an app.</p>
+</template>
 
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
-<script>
-{
-const $=id=>document.getElementById(id);
-const ov=$('ov'),ctx=ov.getContext('2d');
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
-const fy=y=>y<0?(-y).toLocaleString('en-US')+' BCE':y+' CE';
-const clean=n=>n.replace(/^\((.*)\)$/,'$1');
-const K=(y,m,d)=>y*512+m*32+d; // m = 1..12
-const kY=k=>Math.floor(k/512),kM=k=>(k-kY(k)*512)>>5,kD=k=>(k-kY(k)*512)&31;
-const fk=k=>{const y=kY(k),m=kM(k),d=kD(k);return (m===1&&d===1)||(m===12&&d===31)?fy(y):`${d} ${MON[m-1].slice(0,3)} ${fy(y)}`};
-const ERAS=[['Prehistory',-123000,-3401,'#8d7b68'],['Bronze Age',-3400,-801,'#c08a3e'],['Classical',-800,499,'#b5523b'],['Medieval',500,1491,'#5d7a3a'],['Early modern',1492,1799,'#2f6f8f'],['Modern',1800,2024,'#4b4fa8']];
-const PAL=['#e07a5f','#81b29a','#f2cc8f','#9c89b8','#f4a259','#5b8e7d','#bc4b51','#8cb369','#e9c46a','#6d9dc5','#d4a5a5','#a3a380','#c97c5d','#7fb7be','#d8973c','#b56576','#92a8d1','#c9b458','#70a37f','#e5989b'];
-const hash=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
-const colorOf=n=>PAL[hash(n)%PAL.length];
-const MINY=-123000,MAXY=2024;
-const BP=[[0,-123000],[4,-10000],[10,-3400],[30,-500],[58,1500],[78,1886],[100,2024]];
-function posToYear(p){p/=100;for(let i=1;i<BP.length;i++)if(p<=BP[i][0])return Math.round(BP[i-1][1]+(p-BP[i-1][0])/(BP[i][0]-BP[i-1][0])*(BP[i][1]-BP[i-1][1]));return MAXY}
-function yearToPos(y){for(let i=1;i<BP.length;i++)if(y<=BP[i][1])return 100*(BP[i-1][0]+(y-BP[i-1][1])/(BP[i][1]-BP[i-1][1])*(BP[i][0]-BP[i-1][0]));return 10000}
-
-/* Satellite imagery: Esri World Imagery (no key needed; attribution required, shown in the footer). */
-const SAT_TILES='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-
-let featByName=new Map(),contByName=new Map(),W=0,H=0,DPR=1,chunks=[],NM=[],landFC=null,feats=[],conts=[],rels=[],CAPS=[],caps=[];
-const cache=new Map();
-let date={y:1914,m:6,d:28},unit='day',ystep=1,speed=400,shownK=null;
-let flat=false,base='sat',fill='colour',showLabels=true,showCaps=true,useWD=true,sel=null,hover=null,playing=null;
-let map=null,mapReady=false,satFail=0,satOK=false,showFlags=true,showWars=true,WARS=null,warsNow=[],selWar=null;
-const dkey=()=>K(date.y,date.m+1,date.d);
-const EMPTY={type:'FeatureCollection',features:[]};
-
-/* ---------- data ---------- */
-function decRing(a){const r=[[a[0]/200,a[1]/200]];let x=a[0],y=a[1];for(let i=2;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([x/200,y/200])}return r}
-const TWO_PI=2*Math.PI;
-function prepRow(row){
-  const polys=row.g.map(p=>{const rings=p.map(decRing);if(d3.geoArea({type:'Polygon',coordinates:[rings[0]]})>TWO_PI)rings.forEach(r=>r.reverse());return rings});
-  const geo={type:'MultiPolygon',coordinates:polys};
-  let best=polys[0],ba=-1;for(const p of polys){const a=d3.geoArea({type:'Polygon',coordinates:p});if(a>ba){ba=a;best=p}}
-  const N=NM[row.i],own=row.o!=null?NM[row.o][0]:'';
-  return {id:row.i,n:N[0],k:N[1],m:N[2],q:N[4]||'',o:own,st:row.st||'',fl:row.fl||'',f:row.f,t:row.t,geo,bounds:d3.geoBounds(geo),lp:d3.geoCentroid({type:'Polygon',coordinates:best}),la:ba,area:d3.geoArea(geo),col:colorOf(own||N[2]||N[0])};
-}
-function chunkOf(y){let i=chunks.findIndex(c=>y>=c[0]&&y<=c[1]);return i<0?(y<chunks[0][0]?0:chunks.length-1):i}
-function loadChunk(i){
-  if(i<0||i>=chunks.length)return Promise.resolve([]);
-  if(!cache.has(i)){const p=fetch('data/'+chunks[i][2]).then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>a.map(prepRow));cache.set(i,p);p.catch(()=>cache.delete(i));
-    if(cache.size>12){for(const k of cache.keys()){if(Math.abs(k-i)>3){cache.delete(k);break}}}}
-  return cache.get(i);
-}
-let reqK=null;
-async function showDate(force){
-  const k=dkey();if(k===shownK&&!force)return;reqK=k;const ci=chunkOf(date.y);
-  let done=false;setTimeout(()=>{if(!done)$('busy').style.display='block'},250);
-  let rows;try{rows=await loadChunk(ci)}catch(e){done=true;$('busy').style.display='none';$('yrsub').textContent='Could not load borders for this period. Check your connection.';return}
-  done=true;$('busy').style.display='none';if(reqK!==k)return;
-  const act=rows.filter(r=>r.f<=k&&r.t>=k);
-  feats=act.filter(r=>r.k==='p').sort((a,b)=>b.area-a.area);conts=act.filter(r=>r.k==='c');rels=act.filter(r=>r.k==='r');
-  featByName=new Map(feats.map(f=>[f.n,f]));contByName=new Map(conts.map(f=>[f.n,f]));
-  shownK=k;
-  if(sel){const m=act.find(f=>f.n===sel.n);sel=m||null;if(!m)closeInfo()}
-  hover=null;refresh(true);
-  wdRequest();
-  loadChunk(ci+1);if(ci>0)loadChunk(ci-1);
-}
-/* Everything that depends on the date + Wikidata results: capitals list, flags, map data, info card. */
-function refresh(newBorders){
-  const k=shownK;if(k==null)return;
-  caps=CAPS.filter(c=>c[4]<=k&&c[5]>=k);
-  if(useWD){const have=new Set(caps.map(c=>c[3]));
-    for(const f of [...feats,...conts]){if(!f.q||have.has(f.n))continue;for(const c of wdCapsAt(f,k)){caps.push(c);have.add(f.n)}}}
-  for(const f of feats){f.wdFlag=null;if(!f.fl&&useWD){const w=wdFlagAt(f,k);if(w){f.wdFlag=w;if(showFlags)wdLoadFlag(w)}}}
-  warsNow=WARS?WARS.filter(w=>w[3]<=k&&w[4]>=k):[];updateWars();
-  if(newBorders)pushData(true);updateSub();redraw();
-  if(sel)showInfo(sel);
-}
-
-/* ---------- flags ---------- */
-let SPR=null,SPI=null;const flagURL=new Map();
-fetch('data/flags.json').then(r=>r.json()).then(j=>{SPI=j;return fetch('data/flags.png')}).then(r=>r.blob()).then(b=>createImageBitmap(b)).then(im=>{SPR=im;redraw()}).catch(()=>{});
-function getFlag(c){if(!c||!SPR||!SPI||!SPI[c])return null;const [sx,sy,w,h]=SPI[c];return {im:SPR,sx,sy,w,h}}
-function flagSrc(c){const f=getFlag(c);if(!f)return '';if(!flagURL.has(c)){const k=document.createElement('canvas');k.width=f.w;k.height=f.h;k.getContext('2d').drawImage(f.im,f.sx,f.sy,f.w,f.h,0,0,f.w,f.h);flagURL.set(c,k.toDataURL('image/png'))}return flagURL.get(c)}
-/* The flag image for a nation at this date: its own flag file, else a dated Wikidata flag once its image has loaded. */
-function flagOf(f){
-  if(f.fl&&SPR&&SPI&&SPI[f.fl]){const [sx,sy,w,h]=SPI[f.fl];return {im:SPR,sx,sy,w,h}}
-  if(f.wdFlag){const im=wdImg.get(f.wdFlag.file);if(im&&im.complete&&im.naturalWidth)return {im,sx:0,sy:0,w:im.naturalWidth,h:im.naturalHeight}}
-  return null;
-}
-const wdImg=new Map(); // Commons file -> loaded <img>
-
-/* ---------- Wikidata: capitals (P36) and flags (P41) with their start/end dates ---------- */
-const WD=new Map(),wdQueue=new Set(),wdBusy=new Set();let wdTimer=0,wdErr=0,wdRetry=0;
-const WD_TTL=30*864e5,LS='cg-wd1:';
-try{for(let i=0;i<localStorage.length;i++){const key=localStorage.key(i);if(key&&key.startsWith(LS)){const v=JSON.parse(localStorage.getItem(key));if(v&&Date.now()-v.at<WD_TTL)WD.set(key.slice(LS.length),v)}}}catch(e){}
-function wdSave(q,v){try{localStorage.setItem(LS+q,JSON.stringify(v))}catch(e){}}
-function wdRequest(){
-  if(!useWD)return;
-  for(const f of [...feats,...conts])if(f.q&&!WD.has(f.q)&&!wdBusy.has(f.q))wdQueue.add(f.q);
-  if(wdQueue.size&&!wdTimer&&Date.now()>wdRetry)wdTimer=setTimeout(wdRun,playing?1200:300);
-}
-/* Wikidata's query service writes BCE years astronomically (year 0 = 1 BCE). This app has no year 0, so shift them back by one. */
-function wdTime(v,prec,isEnd){
-  if(!v||prec==null||prec<9)return null; // coarser than a year (decade, century…): too vague to place on a timeline
-  const m=String(v).match(/^(-?)(\d+)-(\d\d)-(\d\d)/);if(!m)return null;
-  let y=+m[2];if(m[1])y=-y;if(y<=0)y-=1;
-  const mo=prec>=10?+m[3]:(isEnd?12:1),d=prec>=11?+m[4]:(isEnd?(prec>=10?[31,29,31,30,31,30,31,31,30,31,30,31][mo-1]:31):1);
-  return K(y,mo,d);
-}
-async function wdRun(){
-  wdTimer=0;const ids=[...wdQueue].slice(0,80);ids.forEach(q=>{wdQueue.delete(q);wdBusy.add(q)});if(!ids.length)return;updateSub();
-  // Written so Wikidata's database looks up our items first (an earlier version timed out).
-  const sparql=`SELECT ?item ?st ?kind ?val ?valLabel ?coord ?s ?sp ?e ?ep WHERE {
-  VALUES ?item { ${ids.map(q=>'wd:'+q).join(' ')} }
-  { ?item p:P36 ?st . ?st ps:P36 ?val ; wikibase:rank ?rank . BIND("cap" AS ?kind) OPTIONAL { ?val wdt:P625 ?coord } }
-  UNION { ?item p:P41 ?st . ?st ps:P41 ?val ; wikibase:rank ?rank . BIND("flag" AS ?kind) }
-  FILTER(?rank != wikibase:DeprecatedRank)
-  OPTIONAL { ?st pqv:P580 ?sv . ?sv wikibase:timeValue ?s ; wikibase:timePrecision ?sp . }
-  OPTIONAL { ?st pqv:P582 ?ev . ?ev wikibase:timeValue ?e ; wikibase:timePrecision ?ep . }
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }
-}`;
-  try{
-    const r=await fetch('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent(sparql),{headers:{Accept:'application/sparql-results+json'}});
-    if(!r.ok)throw new Error(r.status);
-    const j=await r.json(),by=new Map(ids.map(q=>[q,{at:Date.now(),cap:new Map(),flag:new Map()}]));
-    for(const b of j.results.bindings){
-      const q=b.item.value.split('/').pop(),o=by.get(q);if(!o)continue;
-      const kind=b.kind.value,st=b.st.value,bag=o[kind];if(bag.has(st)&&kind==='flag')continue;
-      const s=b.s?wdTime(b.s.value,+b.sp.value,false):null,e=b.e?wdTime(b.e.value,+b.ep.value,true):null;
-      const vague=(b.s&&s==null)||(b.e&&e==null);
-      if(kind==='cap'){const c=b.coord&&b.coord.value.match(/Point\(([-\d.eE]+) ([-\d.eE]+)\)/);const prev=bag.get(st);if(prev&&prev.lon!=null)continue;
-        bag.set(st,{name:b.valLabel?b.valLabel.value:'',qid:b.val.value.split('/').pop(),lon:c?+c[1]:null,lat:c?+c[2]:null,s,e,vague,dated:!!(b.s||b.e)})}
-      else bag.set(st,{file:decodeURIComponent(b.val.value.split('/').pop()).replace(/ /g,'_'),s,e,vague,dated:!!(b.s||b.e)});
-    }
-    for(const [q,o] of by){const v={at:o.at,cap:[...o.cap.values()],flag:[...o.flag.values()]};WD.set(q,v);wdSave(q,v);wdBusy.delete(q)}
-    wdErr=0;
-  }catch(err){ids.forEach(q=>wdBusy.delete(q));wdErr++;wdRetry=Date.now()+Math.min(120e3,10e3*wdErr)}
-  refresh();
-  if(wdQueue.size&&!wdErr)wdTimer=setTimeout(wdRun,400);
-}
-/* Turn a list of dated statements into periods. A statement with only a start ends where the next one starts
-   (or when the nation's record ends); one with only an end starts when the nation's record starts. */
-function periods(list,row){
-  const okd=list.filter(x=>x.dated&&!x.vague);
-  return okd.map(x=>{let s=x.s,e=x.e;
-    if(s==null)s=row[5];
-    if(e==null){const later=okd.filter(y=>y!==x&&y.s!=null&&y.s>s).map(y=>y.s);e=later.length?Math.min(...later)-1:row[6]}
-    return {...x,from:s,to:e}});
-}
-function wdCapsAt(f,k){
-  const v=WD.get(f.q);if(!v||!v.cap.length)return [];const row=NM[f.id];
-  const out=periods(v.cap,row).filter(c=>c.from<=k&&c.to>=k&&c.lon!=null).map(c=>[c.name,c.lon,c.lat,f.n,c.from,c.to,0,{wd:f.q,cq:c.qid,dated:true}]);
-  if(out.length)return out;
-  // A single capital with no dates at all: Wikidata says this was the capital but not when, so it is shown and labelled as such.
-  if(v.cap.length===1&&!v.cap[0].dated&&v.cap[0].lon!=null){const c=v.cap[0];return [[c.name,c.lon,c.lat,f.n,row[5],row[6],0,{wd:f.q,cq:c.qid,dated:false}]]}
-  return [];
-}
-/* Flags are only used when Wikidata gives the dates they were in use: an undated flag could be from the wrong period. */
-function wdFlagAt(f,k){const v=WD.get(f.q);if(!v)return null;const p=periods(v.flag,NM[f.id]).filter(x=>x.from<=k&&x.to>=k);return p.length?p[0]:null}
-/* Wikimedia Commons file → thumbnail URL (Commons stores files under the MD5 of the file name). */
-function md5(str){
-  const s=unescape(encodeURIComponent(str)),n=s.length,nb=((n+8)>>6)+1,w=new Array(nb*16).fill(0);
-  for(let i=0;i<n;i++)w[i>>2]|=s.charCodeAt(i)<<((i%4)*8);w[n>>2]|=0x80<<((n%4)*8);w[nb*16-2]=n*8;
-  const T=[],S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];for(let i=0;i<64;i++)T[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0;
-  let a0=0x67452301,b0=0xefcdab89|0,c0=0x98badcfe|0,d0=0x10325476;
-  for(let o=0;o<w.length;o+=16){let A=a0,B=b0,C=c0,D=d0;
-    for(let i=0;i<64;i++){let F,g;
-      if(i<16){F=(B&C)|(~B&D);g=i}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(i<48){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
-      F=(F+A+T[i]+w[o+g])|0;A=D;D=C;C=B;const r=S[(i>>4)*4+(i%4)];B=(B+((F<<r)|(F>>>(32-r))))|0}
-    a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0}
-  return [a0,b0,c0,d0].map(v=>{let h='';for(let j=0;j<4;j++)h+=((v>>>(j*8))&255).toString(16).padStart(2,'0');return h}).join('');
-}
-function commonsThumb(file,px=250){const h=md5(file),e=encodeURIComponent(file);return `https://upload.wikimedia.org/wikipedia/commons/thumb/${h[0]}/${h.slice(0,2)}/${e}/${px}px-${e}${/\.svg$/i.test(file)?'.png':''}`}
-const wdFlagState=new Map(); // file -> 'loading' | 'ok' | 'fail'
-/* Wikimedia briefly refuses bursts of image requests, so load a few flags at a time and retry refused ones. */
-const flagQ=[];let flagActive=0;
-function wdLoadFlag(fw){if(wdFlagState.has(fw.file))return;wdFlagState.set(fw.file,'loading');flagQ.push({file:fw.file,tries:0});pumpFlags()}
-function pumpFlags(){
-  while(flagActive<2&&flagQ.length){const job=flagQ.shift();flagActive++;
-    const img=new Image();
-    img.onload=()=>{flagActive--;wdImg.set(job.file,img);wdFlagState.set(job.file,'ok');redraw();pumpFlags()};
-    img.onerror=()=>{flagActive--;if(++job.tries<4)setTimeout(()=>{flagQ.push(job);pumpFlags()},5000*2**(job.tries-1));else wdFlagState.set(job.file,'fail');pumpFlags()};
-    img.src=commonsThumb(job.file,120)}
-}
-
-/* ---------- map (MapLibre GL: real globe + satellite tiles) ---------- */
-/* Borders live in two identical layer sets, A and B. A new date goes into the hidden set, which then fades in
-   while the old one fades out, so changes look smooth. The shapes themselves are never altered or blended. */
-let act='A',fadeT=1,fadeRaf=0,waitTok=0;
-const other=P=>P==='A'?'B':'A';
-const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function buildFC(){
-  if(window.Game&&Game.inPlay&&Game.inPlay())return Game.buildFC();
-  const fs=[];let uid=0;
-  for(const f of feats)fs.push({type:'Feature',id:uid,properties:{uid:uid++,n:f.n,k:'p',col:f.col,sub:!!(f.o||f.m)},geometry:f.geo});
-  for(const f of conts)fs.push({type:'Feature',id:uid,properties:{uid:uid++,n:f.n,k:'c'},geometry:f.geo});
-  for(const f of rels)fs.push({type:'Feature',id:uid,properties:{uid:uid++,n:f.n,k:'r'},geometry:f.geo});
-  return {type:'FeatureCollection',features:fs};
-}
-function clearOld(){const o=other(act);if(map.getSource('nat'+o))map.getSource('nat'+o).setData(EMPTY)}
-function finishFade(){waitTok++;if(fadeRaf){cancelAnimationFrame(fadeRaf);fadeRaf=0}if(fadeT<1){fadeT=1;clearOld()}setOpacity()}
-function pushData(animate){
-  if(!mapReady)return;
-  setHover(null);
-  const fc=buildFC();
-  if(!animate||reduceMotion||shownOnce===false){finishFade();map.getSource('nat'+act).setData(fc);shownOnce=true;styleLayers();return}
-  finishFade();
-  const old=act;act=other(act);fadeT=0;
-  map.getSource('nat'+act).setData(fc);styleLayers();
-  const dur=playing?Math.max(120,Math.min(320,speed*.7)):380,tok=++waitTok;
-  const start=()=>{if(tok!==waitTok)return;const t0=performance.now();
-    const stepF=now=>{if(tok!==waitTok)return;fadeT=Math.min(1,(now-t0)/dur);setOpacity();if(fadeT<1)fadeRaf=requestAnimationFrame(stepF);else{fadeRaf=0;map.getSource('nat'+old).setData(EMPTY)}};
-    fadeRaf=requestAnimationFrame(stepF)};
-  // start fading once the new shapes are ready to draw (or after 700 ms at most)
-  let done=false;const go=()=>{if(done)return;done=true;map.off('sourcedata',h);start()};
-  const h=e=>{if(e.sourceId==='nat'+act&&e.isSourceLoaded)go()};map.on('sourcedata',h);setTimeout(go,700);
-}
-let shownOnce=false;
-const fadeOf=P=>P===act?fadeT:1-fadeT;
-function setOpacity(){
-  if(!mapReady)return;const S=base==='sat',g=window.Game&&Game.inPlay&&Game.inPlay(),lo=S?(g?.55:.38):.82,hi=S?(g?.75:.6):1,hot=['boolean',['feature-state','hot'],false];
-  const isSel=['==',['get','n'],sel?sel.n:'\u0000'];
-  for(const P of ['A','B']){const a=fadeOf(P);
-    map.setPaintProperty(P+'fill','fill-opacity',fill==='none'?0:['*',a,['case',['any',hot,isSel],hi,lo]]);
-    for(const L of ['line-p','line-c','line-r','sel-halo','sel-line'])map.setPaintProperty(P+L,'line-opacity',a)}
-}
-function styleLayers(){
-  if(!mapReady)return;const S=base==='sat';
-  map.setLayoutProperty('sat','visibility',S?'visible':'none');
-  map.setLayoutProperty('land','visibility',S?'none':'visible');
-  map.setPaintProperty('sea','background-color',S?'#0b1a33':'#4f7fad');
-  const ink=S?'255,255,255':'40,35,30',isSel=['==',['get','n'],sel?sel.n:'\u0000'],g=window.Game&&Game.inPlay&&Game.inPlay();
-  for(const P of ['A','B']){
-    map.setPaintProperty(P+'line-p','line-color',g?`rgba(${ink},.22)`:['case',['get','sub'],`rgba(${ink},.45)`,`rgba(${ink},.8)`]);
-    map.setPaintProperty(P+'sel-halo','line-width',g?2:4);map.setPaintProperty(P+'sel-line','line-width',g?1.2:2);
-    map.setPaintProperty(P+'line-c','line-color',`rgba(${ink},.9)`);map.setPaintProperty(P+'line-r','line-color',`rgba(${ink},.7)`);
-    map.setFilter(P+'sel-halo',['all',['==',['get','k'],'p'],isSel]);map.setFilter(P+'sel-line',['all',['==',['get','k'],'p'],isSel]);
-  }
-  setOpacity();
-}
-function natLayers(P){const src='nat'+P;return [
-  {id:P+'fill',type:'fill',source:src,filter:['==',['get','k'],'p'],paint:{'fill-color':['get','col'],'fill-opacity':0}},
-  {id:P+'line-p',type:'line',source:src,filter:['==',['get','k'],'p'],layout:{'line-join':'round'},paint:{'line-width':['case',['get','sub'],.6,1],'line-opacity':0}},
-  {id:P+'line-c',type:'line',source:src,filter:['==',['get','k'],'c'],layout:{'line-join':'round'},paint:{'line-width':1.6,'line-opacity':0}},
-  {id:P+'line-r',type:'line',source:src,filter:['==',['get','k'],'r'],paint:{'line-width':1.2,'line-dasharray':[4,3],'line-opacity':0}},
-  {id:P+'sel-halo',type:'line',source:src,filter:['==',['get','k'],'none'],layout:{'line-join':'round'},paint:{'line-color':'#fff','line-width':4,'line-opacity':0}},
-  {id:P+'sel-line',type:'line',source:src,filter:['==',['get','k'],'none'],layout:{'line-join':'round'},paint:{'line-color':'#1a73e8','line-width':2,'line-opacity':0}}]}
-function initialZoom(){return Math.max(0,Math.log2(Math.min(W,H)*0.42*2*Math.PI/512))}
-function tlPad(){const h=$('tl').offsetHeight||170;return {top:Math.min(70,H*.1),bottom:h+12,left:0,right:0}}
-function makeMap(){
-  const style={version:8,projection:{type:'globe'},
-    sky:{'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,1,7,0]},
-    sources:{
-      sat:{type:'raster',tiles:[SAT_TILES],tileSize:256,maxzoom:19,attribution:'Imagery © Esri, Maxar, Earthstar Geographics, and the GIS User Community'},
-      land:{type:'geojson',data:landFC||EMPTY},
-      natA:{type:'geojson',data:EMPTY,tolerance:.45},
-      natB:{type:'geojson',data:EMPTY,tolerance:.45}},
-    layers:[
-      {id:'sea',type:'background',paint:{'background-color':'#0b1a33'}},
-      {id:'land',type:'fill',source:'land',layout:{visibility:'none'},paint:{'fill-color':'#e9e4d6','fill-antialias':true}},
-      {id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':150}},
-      ...natLayers('A'),...natLayers('B')]};
-  map=new maplibregl.Map({container:'map',style,center:[15,30],zoom:initialZoom(),minZoom:0,maxZoom:18.5,attributionControl:false,keyboard:false,
-    renderWorldCopies:true,fadeDuration:0,canvasContextAttributes:{antialias:true}});
-  window.cgMap=map; // handy for debugging in the browser console
-  map.once('style.load',()=>{mapReady=true;map.setPadding(tlPad());refresh(true);$('load').style.display='none'});
-  map.on('render',redraw);
-  map.on('error',e=>{if(e.sourceId==='sat'||(e.tile&&e.source&&e.source.id==='sat')){satFail++;if(!satOK&&satFail>=6&&base==='sat'){setBaseUI('atlas');base='atlas';styleLayers();note('Satellite photos could not load, so the atlas map is shown.')}}else console.warn('Map:',e.error&&e.error.message)});
-  map.on('sourcedata',e=>{if(e.sourceId==='sat'&&e.tile&&e.tile.state==='loaded')satOK=true});
-  map.on('mousemove',e=>hoverAt(e.point.x,e.point.y));
-  map.on('mouseout',()=>{setHover(null);$('tip').style.display='none'});
-  map.on('click',e=>clickAt(e.point.x,e.point.y));
-  map.on('movestart',e=>{if(e.originalEvent){closeLayers();closeWars()}});
-}
-let hoverUid=null;
-let hoverSrc=null;
-function setHover(f,uid){if(!mapReady)return;if(hoverUid!=null&&hoverSrc)map.setFeatureState({source:hoverSrc,id:hoverUid},{hot:false});hoverUid=f?uid:null;hover=f;hoverSrc='nat'+act;if(hoverUid!=null)map.setFeatureState({source:hoverSrc,id:hoverUid},{hot:true})}
-function note(s){const b=$('busy');b.textContent=s;b.style.display='block';setTimeout(()=>{if(b.textContent===s){b.style.display='none';b.textContent='Loading borders…'}},6000)}
-
-/* ---------- labels and capitals (drawn on a transparent canvas above the map) ---------- */
-function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;ov.width=W*DPR;ov.height=H*DPR;drawStars();if(map){map.resize();if(mapReady)map.setPadding(tlPad())}redraw()}
-function drawStars(){const s=$('stars'),g=s.getContext('2d');s.width=W*DPR;s.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<260;i++){g.fillStyle=`rgba(255,255,255,${rnd()*.6+.2})`;const r=rnd()*1.2+.2;g.fillRect(rnd()*W,rnd()*H,r,r)}}
-const radiusPx=()=>512*2**map.getZoom()/(2*Math.PI);         // size of the globe on screen, in pixels
-const viewK=()=>radiusPx()/(Math.min(W,H)*0.42);              // 1 = whole globe fits the screen
-function proj(ll){
-  if(!flat){const t=map.transform;
-    if(t&&t.isLocationOccluded){try{if(t.isLocationOccluded(new maplibregl.LngLat(ll[0],ll[1])))return null}catch(e){}}  // behind the globe
-    const c=map.getCenter();if(d3.geoDistance(ll,[c.lng,c.lat])>1.4)return null}
-  const p=map.project(ll);return [p.x,p.y];
-}
-function draw(){
-  if(!W||!mapReady)return;ctx.setTransform(DPR,0,0,DPR,0,0);ctx.clearRect(0,0,W,H);
-  const S=base==='sat',boxes=[];
-  if(window.Game&&Game.on&&Game.draw(ctx,S))return;
-  const capDrawn=showCaps?drawCaps(boxes,S):[];
-  if(showLabels)labels(boxes,S);
-  if(showFlags)drawFlags(boxes,capDrawn);
-  if(showWars)drawWars(S);
-}
-let capPts=[];
-function drawCaps(boxes,S){
-  capPts=[];const k=viewK(),big=k>=2.2,r2=radiusPx()**2,drawn=[];
-  for(const c of caps){const sf=featByName.get(c[3])||contByName.get(c[3]);if(k<3&&(!sf||sf.la*r2<(W<600?4000:1800)))continue;
-    const dep=c[6]===1;if(dep&&k<1.6)continue;
-    const p=proj([c[1],c[2]]);if(!p||p[0]<-5||p[0]>W+5||p[1]<-5||p[1]>H+5)continue;
-    capPts.push([p[0],p[1],c]);drawn.push([p[0],p[1],c,sf]);const wd=!!c[7];
-    ctx.beginPath();ctx.arc(p[0],p[1],dep?2.6:3.6,0,7);ctx.fillStyle=dep?'#fff':'#c81e1e';ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=dep?'#333':'#fff';
-    if(wd&&!c[7].dated)ctx.setLineDash([2,2]);ctx.stroke();ctx.setLineDash([]);
-    boxes.push([p[0]-5,p[1]-5,p[0]+5,p[1]+5]);
-    if(big&&!dep||k>=4){ctx.font='600 12px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';const w=ctx.measureText(c[0]).width;
-      const b=[p[0]+6,p[1]-8,p[0]+8+w,p[1]+8];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
-      ctx.lineWidth=3;ctx.strokeStyle=S?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';ctx.strokeText(c[0],p[0]+7,p[1]);ctx.fillStyle=S?'#fff':'#222';ctx.fillText(c[0],p[0]+7,p[1])}
-  }
-  return drawn;
-}
-/* Flags as small icons: above the capital's dot; for a nation with no known capital, above its name. */
-function drawFlags(boxes,capDrawn){
-  const k=viewK(),hgt=k<1.6?12:k<3?15:19,r2=radiusPx()**2,done=new Set();
-  const put=(F,x,y)=>{const w=Math.min(hgt*2,hgt*F.w/F.h),b=[x-w/2-1,y-hgt-1,x+w/2+1,y+1];
-    if(b[2]<0||b[0]>W||b[3]<0||b[1]>H||boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return false;
-    ctx.save();ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillRect(b[0],b[1],b[2]-b[0],b[3]-b[1]);ctx.restore();
-    ctx.drawImage(F.im,F.sx,F.sy,F.w,F.h,x-w/2,y-hgt,w,hgt);boxes.push(b);return true};
-  const big=(f)=>f.la*r2>=(W<600?4000:1800)||k>=3;
-  for(const [x,y,c,sf] of [...capDrawn].sort((a,b)=>((b[3]&&b[3].la)||0)-((a[3]&&a[3].la)||0))){
-    const f=featByName.get(c[3]);if(!f||done.has(f.n))continue;const F=flagOf(f);if(!F)continue;
-    if(c[6]===1&&k<2)continue;           // colonies carry the ruling power's flag: only when zoomed in
-    if(put(F,x,y-10))done.add(f.n)}
-  for(const f of feats){if(done.has(f.n)||!big(f))continue;if(showCaps&&caps.some(c=>c[3]===f.n))continue;
-    const F=flagOf(f);if(!F)continue;if(f.o&&k<2)continue;
-    const p=proj(f.lp);if(p&&put(F,p[0],p[1]-13))done.add(f.n)}
-}
-/* Wars: a red marker with crossed swords at the place Wikidata records. */
-let warPts=[];
-function drawWars(S){
-  warPts=[];const k=viewK(),seen=new Map();
-  for(const w of warsNow)for(const pl of w[6]){const p=proj([pl[0],pl[1]]);if(!p||p[0]<-12||p[0]>W+12||p[1]<-12||p[1]>H+12)continue;
-    const key=Math.round(p[0]/6)+','+Math.round(p[1]/6),n=seen.get(key)||0;seen.set(key,n+1);
-    const x=p[0]+n*9,y=p[1]-n*3,r=k<2?8:9.5;warPts.push([x,y,w]);
-    ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=w===selWar?'#1a73e8':'#b3261e';ctx.fill();ctx.lineWidth=1.8;ctx.strokeStyle='#fff';ctx.stroke();
-    const d=r*.5;ctx.beginPath();ctx.moveTo(x-d,y-d);ctx.lineTo(x+d,y+d);ctx.moveTo(x+d,y-d);ctx.lineTo(x-d,y+d);ctx.lineWidth=1.8;ctx.lineCap='round';ctx.stroke();ctx.lineCap='butt';
-    if(k>=3.5){ctx.font='600 12px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle=S?'rgba(0,0,0,.75)':'rgba(255,255,255,.9)';ctx.strokeText(w[0],x+r+3,y);ctx.fillStyle=S?'#ffd2cc':'#7a120c';ctx.fillText(w[0],x+r+3,y)}}
-}
-function labels(boxes,S){
-  const r=radiusPx();ctx.textAlign='center';ctx.textBaseline='middle';let n=0;
-  const cand=[...conts.map(c=>({f:c,isC:true})),...feats.map(f=>({f,isC:false}))].sort((a,b)=>b.f.la-a.f.la);
-  for(const {f,isC} of cand){
-    const px=f.la*r*r;if(px<(isC?3000:1400))continue;
-    const p=proj(f.lp);if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)continue;
-    const fs=Math.max(11,Math.min(isC?24:20,Math.sqrt(px)/(isC?8:9)));const big=isC||fs>15,nm=clean(f.n),txt=big?nm.toUpperCase():nm;
-    ctx.font=`${big?600:500} ${fs}px "EB Garamond",Georgia,serif`;const w=ctx.measureText(txt).width+(big?txt.length*1.2:0);
-    if(w>Math.sqrt(px)*2.6&&!isC)continue;
-    const b=[p[0]-w/2-3,p[1]-fs/2-2,p[0]+w/2+3,p[1]+fs/2+2];if(boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))continue;boxes.push(b);
-    if('letterSpacing' in ctx)ctx.letterSpacing=big?'1.2px':'0px';
-    ctx.lineWidth=3.5;ctx.strokeStyle=S?'rgba(0,0,0,.7)':'rgba(255,255,255,.85)';ctx.strokeText(txt,p[0],p[1]);
-    ctx.fillStyle=S?(isC?'#ffe9b0':'#fff'):(isC?'#4a1f12':'#2a2118');ctx.fillText(txt,p[0],p[1]);if(++n>150)break;
-  }
-  if('letterSpacing' in ctx)ctx.letterSpacing='0px';
-}
-let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;draw()})};
-
-/* ---------- time ---------- */
-const dim=(y,m)=>[31,(y%4===0&&(y%100!==0||y%400===0))?29:28,31,30,31,30,31,31,30,31,30,31][m];
-function eraOf(y){return ERAS.find(e=>y>=e[1]&&y<=e[2])||ERAS.at(-1)}
-function fmtDate(){const {y,m,d}=date;if(unit==='day')return `${d} ${MON[m].slice(0,3)} ${fy(y)}`;if(unit==='month')return `${MON[m]} ${fy(y)}`;return fy(y)}
-function updateSub(){
-  const y=date.y,n=feats.length,c=conts.length;
-  let s=`${eraOf(y)[0]} · ${n} ${y<-3400?'cultures':'territories'}${c?` · ${c} empire${c>1?'s':''}`:''}`;
-  if(y<-3400)s+=' · approximate regions';else if(y<1886&&unit!=='year')s+=' · before 1886 borders change yearly';else if(y>=1886&&y<=2019)s+=' · borders exact to the day';else if(y>2019)s+=' · no border changes recorded after 2019';
-  if(showWars&&WARS)s+=` · ${warsNow.length} war${warsNow.length===1?'':'s'}`;
-  if(useWD&&(wdBusy.size||wdQueue.size))s+=' · asking Wikidata…';else if(useWD&&wdErr&&[...feats,...conts].some(f=>f.q&&!WD.has(f.q)))s+=' · Wikidata unreachable, retrying';
-  $('yrsub').textContent=s;
-}
-function setDate(nd,from){
-  nd.y=Math.max(MINY,Math.min(MAXY,nd.y));if(nd.y===0)nd.y=from&&from.y<0?1:-1;nd.d=Math.min(nd.d,dim(nd.y,nd.m));date=nd;
-  $('yrbig').textContent=fmtDate();if(document.activeElement!==$('rng'))$('rng').value=Math.round(yearToPos(date.y));
-  if(!playing){try{history.replaceState(null,'','#year-'+(date.y<0?'bc'+(-date.y):date.y))}catch(e){}}
-  updateSub();showDate();
-}
-function step(dir){
-  let {y,m,d}=date;
-  if(unit==='day'){d+=dir;if(d<1){m--;if(m<0){m=11;y--;if(y===0)y=-1}d=dim(y,m)}else if(d>dim(y,m)){d=1;m++;if(m>11){m=0;y++;if(y===0)y=1}}}
-  else if(unit==='month'){m+=dir;if(m<0){m=11;y--;if(y===0)y=-1}else if(m>11){m=0;y++;if(y===0)y=1}}
-  else{const ny=y+ystep*dir;y=(y<0&&ny>=0)?ny+1:(y>0&&ny<=0)?ny-1:ny}
-  setDate({y,m,d},date);
-}
-function setPlayIcon(){$('pico').innerHTML=playing?'<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>':'<path d="M7 4.5v15l13-7.5z" fill="currentColor"/>';$('play').setAttribute('aria-label',playing?'Pause':'Play through time')}
-function tick(){if(date.y>=MAXY&&(unit==='year'||date.m===11)){stop();return}step(1)}
-function stop(){clearInterval(playing);playing=null;setPlayIcon();setDate({...date})}
-function togglePlay(){if(playing){stop();return}if(date.y>=MAXY)setDate({y:-3400,m:0,d:1});playing=setInterval(tick,speed);setPlayIcon()}
-function restartPlay(){if(playing){clearInterval(playing);playing=setInterval(tick,speed)}}
-function parseDate(s){
-  s=s.trim().toLowerCase().replace(/,/g,' ').replace(/\s+/g,' ');
-  let m=s.match(/^(\d{1,2}) ([a-z]+) (\d+)\s*(bce|bc|ce|ad)?$/);
-  if(m){const mi=MON.findIndex(x=>x.toLowerCase().startsWith(m[2].slice(0,3)));if(mi<0)return null;let y=+m[3];if(/^b/.test(m[4]||''))y=-y;return {y,m:mi,d:+m[1]}}
-  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return {y:+m[1],m:+m[2]-1,d:+m[3]};
-  m=s.match(/^(-)?\s*(\d+)\s*(bce|bc|b\.c\.|ce|ad|a\.d\.)?$/);if(!m)return null;let n=+m[2];if(m[1]||/^b/.test(m[3]||''))n=-n;return {y:n};
-}
-
-/* ---------- camera ---------- */
-function flyToFeat(f){
-  if(!mapReady)return;let [[x0,y0],[x1,y1]]=f.bounds;if(x1<x0)x1+=360;
-  if(x1-x0>300){map.flyTo({center:d3.geoCentroid(f.geo),zoom:initialZoom(),duration:1200});return}
-  const pad=tlPad(),side=Math.min(60,W*.08);
-  map.fitBounds([[x0,Math.max(-85,y0)],[x1,Math.min(85,y1)]],{padding:{top:pad.top+20,bottom:pad.bottom+20,left:side,right:side},maxZoom:8,duration:1200});
-}
-
-/* ---------- hover, tap ---------- */
-function warAt(x,y){let best=null,bd=144;for(const p of warPts){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;best=p[2]}}return best}
-function capAt(x,y){let best=null,bd=100;for(const p of capPts){const d=(p[0]-x)**2+(p[1]-y)**2;if(d<bd){bd=d;best=p[2]}}return best}
-function featAt(x,y){
-  if(!mapReady)return null;const hit=map.queryRenderedFeatures([x,y],{layers:[act+'fill']})[0];
-  return hit?[featByName.get(hit.properties.n),hit.id]:null;
-}
-let hq=0;
-function hoverAt(x,y){
-  if(matchMedia('(hover:none)').matches)return;cancelAnimationFrame(hq);
-  if(window.Game&&Game.inPlay&&Game.inPlay()){hq=requestAnimationFrame(()=>{const hit=map.queryRenderedFeatures([x,y],{layers:[act+'fill']})[0],t=$('tip');
-    if(hit){t.innerHTML=Game.tip(hit.id);t.style.display='block';t.style.left=Math.min(x+14,W-t.offsetWidth-8)+'px';t.style.top=Math.min(y+14,H-t.offsetHeight-8)+'px';map.getCanvas().style.cursor='pointer'}else{t.style.display='none';map.getCanvas().style.cursor=''}
-    if((hit&&hit.id)!==hoverUid)setHover(hit?{}:null,hit&&hit.id)});return}
-  hq=requestAnimationFrame(()=>{const wr=showWars?warAt(x,y):null,c=!wr&&showCaps?capAt(x,y):null,h=c||wr?null:featAt(x,y),f=h&&h[0],t=$('tip');
-    if(wr){t.innerHTML=`<b>${esc(wr[0])}</b><br><span style="color:var(--mute)">${esc(warSpan(wr))}</span>`}
-    else if(c){t.innerHTML=`<b>${esc(c[0])}</b><br><span style="color:var(--mute)">Capital of ${esc(clean(c[3]))}${c[7]?' · Wikidata':''}</span>`}
-    else if(f){t.innerHTML=`<b>${esc(clean(f.n))}</b>${f.o?'<br><span style="color:var(--mute)">'+esc((f.st||'Part')+' of '+f.o)+'</span>':f.m?'<br><span style="color:var(--mute)">'+esc(clean(f.m))+'</span>':''}`}
-    if(wr||c||f){t.style.display='block';t.style.left=Math.min(x+14,W-t.offsetWidth-8)+'px';t.style.top=Math.min(y+14,H-t.offsetHeight-8)+'px';map.getCanvas().style.cursor='pointer'}
-    else{t.style.display='none';map.getCanvas().style.cursor=''}
-    if(f!==hover)setHover(f,h&&h[1])});
-}
-function clickAt(x,y){
-  if(window.Game&&Game.inPlay&&Game.inPlay()){const hit=map.queryRenderedFeatures([x,y],{layers:[act+'fill']})[0];Game.click(hit?hit.id:null);return}
-  const wr=showWars?warAt(x,y):null;if(wr){showWar(wr);return}
-  const c=showCaps?capAt(x,y):null;let f=null;
-  if(c){f=featByName.get(c[3])||(featAt(x,y)||[])[0]}else f=(featAt(x,y)||[])[0];
-  selWar=null;if(f){sel=f;showInfo(f)}else{sel=null;closeInfo()}styleLayers();redraw()}
-
-/* ---------- info ---------- */
-const nameRow=n=>NM.find(r=>r[0]===n);
-function span(r){return r[5]===r[6]?fk(r[5]):`${fk(r[5])} – ${fk(r[6])}`}
-const wdLink=q=>`<a href="https://www.wikidata.org/wiki/${esc(q)}" target="_blank" rel="noopener">Wikidata</a>`;
-function showInfo(f){
-  const r=NM[f.id],i=$('info');const cont=f.m?nameRow(f.m):null;const myCaps=caps.filter(c=>c[3]===f.n);
-  const wiki=r[3]||r[0];const fl=f.fl?flagSrc(f.fl):(f.wdFlag&&wdFlagState.get(f.wdFlag.file)!=='fail'?commonsThumb(f.wdFlag.file):'');
-  const wdv=f.q?WD.get(f.q):null,wdCap=myCaps.find(c=>c[7]);
-  const capLine=myCaps.length?`<p>Capital <b>${myCaps.map(c=>esc(c[0])).join(', ')}</b>${wdCap?(wdCap[7].dated?` <span>(${esc(fk(wdCap[4]))} – ${esc(fk(wdCap[5]))})</span>`:' <span>(Wikidata gives no dates)</span>'):''}</p>`:'';
-  let wdNote='';
-  if(f.q&&useWD){
-    if(!wdv)wdNote=wdBusy.has(f.q)||wdQueue.has(f.q)?'Asking Wikidata for capital and flag…':(wdErr?'Wikidata could not be reached.':'');
-    else{const bits=[];if(wdCap)bits.push('capital');if(f.wdFlag&&!f.fl)bits.push('flag');
-      const undF=!f.fl&&!f.wdFlag&&wdv.flag.length?' Wikidata has a flag for this state but no dates for when it was used, so it is not shown.':'';
-      const noCap=!myCaps.length?(wdv.cap.length?' Wikidata gives no capital for this exact date.':' No capital recorded in Wikidata.'):'';
-      wdNote=(bits.length?`${bits.join(' and ').replace(/^./,c=>c.toUpperCase())} from ${wdLink(f.q)}.`:`Checked ${wdLink(f.q)}.`)+noCap+undF}}
-  i.innerHTML=`<button class="x" aria-label="Close">×</button>${fl?`<img class="flag" alt="Flag" src="${esc(fl)}">`:''}<h2>${esc(clean(f.n))}</h2>
-  ${f.o?`<p>${esc(f.st||'Territory')} of <b>${esc(f.o)}</b></p>`:''}
-  ${f.m?`<p>Part of <b>${esc(clean(f.m))}</b>${cont?` (${esc(span(cont))})`:''}</p>`:''}
-  ${capLine}
-  <p>Exists on the map <b>${esc(span(r))}</b></p>
-  <p>These borders: ${esc(f.f===f.t?fk(f.f):fk(f.f)+' – '+fk(f.t))}</p>
-  ${f.wdFlag&&!f.fl?`<p>Flag in use ${esc(fk(f.wdFlag.from))} – ${esc(fk(f.wdFlag.to))}</p>`:''}
-  ${fl&&f.o?'<p>Flag shown is the ruling power’s</p>':''}
-  ${r[7]==='h'?'<p>Approximate prehistoric cultural region</p>':''}
-  ${wdNote?`<p class="src">${wdNote}</p>`:''}
-  ${window.Game&&Game.mode==='pick'?`<div class="row"><button class="pill solid" id="playAs">Play as ${esc(clean(f.o||f.n))}</button></div>`:''}
-  <div class="row"><button class="pill${window.Game&&Game.mode==='pick'?'':' solid'}" id="fly">Zoom to</button><button class="pill" id="jstart">Its start</button><button class="pill" id="jend">Its end</button>
-  ${r[7]!=='h'?`<a class="pill" href="https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(clean(wiki))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
-  i.style.display='block';
-  const im=i.querySelector('img.flag');if(im)im.onerror=()=>im.remove();
-  i.querySelector('.x').onclick=()=>{sel=null;closeInfo();styleLayers()};
-  if($('playAs'))$('playAs').onclick=()=>{sel=null;Game.start(f)};
-  $('fly').onclick=()=>flyToFeat(sel||f);
-  const go=k=>{stopIf();setDate({y:kY(k),m:kM(k)-1,d:kD(k)})};
-  $('jstart').onclick=()=>go(r[5]);$('jend').onclick=()=>go(r[6]);
-}
-const stopIf=()=>{if(playing)stop()};
-function closeInfo(){$('info').style.display='none';if(selWar){selWar=null;redraw()}}
-function flyToPlaces(pl){if(pl.length===1){map.flyTo({center:[pl[0][0],pl[0][1]],zoom:Math.max(map.getZoom(),4.5),duration:1100});return}
-  const xs=pl.map(p=>p[0]),ys=pl.map(p=>p[1]),pad=tlPad();map.fitBounds([[Math.min(...xs),Math.max(-80,Math.min(...ys))],[Math.max(...xs),Math.min(80,Math.max(...ys))]],{padding:{top:pad.top+40,bottom:pad.bottom+40,left:60,right:60},maxZoom:5,duration:1100})}
-const warSpan=w=>w[5]?`${fk(w[3])} – ${fk(w[4])}`:`began ${fk(w[3])} · end date not recorded`;
-function showWar(w){
-  sel=null;selWar=w;styleLayers();redraw();closeWars();const i=$('info');
-  const where=w[7]==='c'?'':w[7]==='l'?`<p>Where <b>${w[6].map(p=>esc(p[2])).join(', ')}</b></p>`:'<p>Wikidata records no place for this war, so it has no marker.</p>';
-  i.innerHTML=`<button class="x" aria-label="Close">×</button><h2>${esc(w[0])}</h2>
-  <p>${esc(w[2][0].toUpperCase()+w[2].slice(1))} · <b>${esc(warSpan(w))}</b></p>${where}
-  ${w[9].length?`<p>Fought by <b>${w[9].map(esc).join(', ')}</b></p>`:''}
-  ${w[5]?'':'<p>Shown on the map only during the year it began.</p>'}
-  <p class="src">From ${wdLink(w[1])}.</p>
-  <div class="row">${w[6].length?'<button class="pill solid" id="wfly">Zoom to</button>':''}<button class="pill" id="wstart">Its start</button>${w[5]?'<button class="pill" id="wend">Its end</button>':''}
-  ${w[8]?`<a class="pill" href="https://en.wikipedia.org/wiki/${encodeURIComponent(w[8].replace(/ /g,'_'))}" target="_blank" rel="noopener">Wikipedia ↗</a>`:''}</div>`;
-  i.style.display='block';
-  i.querySelector('.x').onclick=()=>closeInfo();
-  const go=k=>{stopIf();setDate({y:kY(k),m:kM(k)-1,d:kD(k)})};
-  if($('wfly'))$('wfly').onclick=()=>flyToPlaces(w[6]);
-  $('wstart').onclick=()=>go(w[3]);if($('wend'))$('wend').onclick=()=>go(w[4]);
-}
-function updateWars(){
-  const n=showWars?warsNow.length:0,b=$('warN');b.textContent=n>99?'99+':n;b.style.display=n?'block':'none';
-  $('warBtn').setAttribute('aria-label',`Wars at this date: ${n}`);
-  if($('warp').style.display==='block')listWars();
-}
-function listWars(){
-  const p=$('warp'),ws=[...warsNow].sort((a,b)=>(b[6].length>0)-(a[6].length>0)||a[3]-b[3]);
-  p.innerHTML=`<h3>${WARS?`${ws.length} war${ws.length===1?'':'s'} on ${esc(fmtDate())}`:'Loading wars…'}</h3>`+
-    (ws.length?ws.map((w,i)=>`<button data-i="${i}"><span>${esc(w[0])}</span><small>${esc(warSpan(w))}${w[6].length?'':' · no place recorded'}</small></button>`).join(''):(WARS?'<div class="none">No wars recorded in Wikidata for this date.</div>':''));
-  p.onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=ws[+b.dataset.i];showWar(w);if(w[6].length)flyToPlaces(w[6])};
-}
-const closeWars=()=>{$('warp').style.display='none';$('warBtn').setAttribute('aria-expanded','false')};
-$('warBtn').onclick=()=>{if($('warp').style.display==='block'){closeWars();return}closeLayers();listWars();$('warp').style.display='block';$('warBtn').setAttribute('aria-expanded','true')};
-
-/* ---------- search ---------- */
-let rs=[],ri=0;
-function doSearch(){
-  const q=$('q').value.trim().toLowerCase();$('clr').style.display=q?'block':'none';const box=$('res');
-  if(!q){box.style.display='none';return}
-  const here=new Set([...feats,...conts].map(f=>f.n));
-  rs=NM.filter(r=>r[1]!=='r'&&r[5]<=r[6]&&r[0].toLowerCase().includes(q)).map(r=>({r,here:here.has(r[0]),st:clean(r[0]).toLowerCase().startsWith(q)}))
-    .sort((a,b)=>b.here-a.here||b.st-a.st||(b.r[6]-b.r[5])-(a.r[6]-a.r[5])).slice(0,40);
-  ri=0;box.style.display='block';
-  box.innerHTML=rs.length?rs.map((x,i)=>`<button role="option" data-i="${i}" class="${i?'':'on'}"><span>${esc(clean(x.r[0]))}</span><small>${x.r[1]==='c'?'Empire · ':''}${x.here?'On this map':esc(span(x.r))}</small></button>`).join(''):'<div class="none">Nothing by that name in the data.</div>';
-}
-async function pick(x){
-  $('res').style.display='none';$('q').blur();stopIf();const r=x.r;
-  const find=()=>[...feats,...conts].find(f=>f.n===r[0]);
-  if(!x.here){const k=Math.max(r[5],Math.min(r[6],dkey()));date={y:kY(k),m:kM(k)-1,d:kD(k)};setDate({...date});await showDate()}
-  let f=find();if(!f){date={y:kY(r[5]),m:kM(r[5])-1,d:kD(r[5])};setDate({...date});await showDate();f=find()}
-  if(f){if(f.k==='p'){selWar=null;sel=f;showInfo(f);styleLayers()}flyToFeat(f)}
-}
-$('q').addEventListener('input',doSearch);$('q').addEventListener('focus',doSearch);
-$('q').addEventListener('keydown',e=>{const bs=$('res').querySelectorAll('button');
-  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!bs.length)return;bs[ri]?.classList.remove('on');ri=(ri+(e.key==='ArrowDown'?1:bs.length-1))%bs.length;bs[ri].classList.add('on');bs[ri].scrollIntoView({block:'nearest'})}
-  else if(e.key==='Enter'&&rs[ri]){e.preventDefault();pick(rs[ri])}else if(e.key==='Escape'){$('res').style.display='none';$('q').blur()}});
-$('res').addEventListener('click',e=>{const b=e.target.closest('button');if(b)pick(rs[+b.dataset.i])});
-$('clr').onclick=()=>{$('q').value='';doSearch();$('q').focus()};
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('#top'))$('res').style.display='none'});
-
-/* ---------- controls ---------- */
-function seg(id,val,on){const g=$(id);const set=v=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==String(v)));set(val);g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;set(b.dataset.v);on(b.dataset.v)});return set}
-seg('unit',unit,v=>{unit=v;$('ystep').style.display=v==='year'?'':'none';setDate({...date});restartPlay()});
-seg('ystep',ystep,v=>{ystep=+v});
-seg('speed',speed,v=>{speed=+v;restartPlay()});
-const setBaseUI=seg('baseSeg',base,v=>{base=v;styleLayers();redraw()});
-seg('fillSeg',fill,v=>{fill=v;styleLayers()});
-seg('projSeg','globe',v=>{flat=v==='flat';if(mapReady)map.setProjection({type:flat?'mercator':'globe'});redraw()});
-$('capChk').onchange=e=>{showCaps=e.target.checked;redraw()};$('lblChk').onchange=e=>{showLabels=e.target.checked;redraw()};
-$('wdChk').onchange=e=>{useWD=e.target.checked;refresh();wdRequest()};
-$('flagChk').onchange=e=>{showFlags=e.target.checked;refresh()};
-$('warChk').onchange=e=>{showWars=e.target.checked;if(!showWars){closeWars();if(selWar)closeInfo()}refresh()};
-const closeLayers=()=>{$('layers').style.display='none';$('lay').setAttribute('aria-expanded','false')};
-$('lay').onclick=()=>{const o=$('layers').style.display==='block';if(o)closeLayers();else{closeWars();$('layers').style.display='block';$('lay').setAttribute('aria-expanded','true')}};
-$('zin').onclick=()=>map&&map.zoomIn({duration:350});
-$('zout').onclick=()=>map&&map.zoomOut({duration:350});
-$('home').onclick=()=>map&&map.flyTo({center:[15,30],zoom:initialZoom(),bearing:0,pitch:0,duration:900});
-$('play').onclick=togglePlay;$('prev').onclick=()=>{stopIf();step(-1)};$('next').onclick=()=>{stopIf();step(1)};
-let rt=0;$('rng').addEventListener('input',e=>{stopIf();const y=posToYear(+e.target.value);date.y=y===0?1:y;$('yrbig').textContent=fmtDate();clearTimeout(rt);rt=setTimeout(()=>setDate({...date}),60)});
-$('rng').addEventListener('change',()=>setDate({...date}));
-$('go').addEventListener('submit',e=>{e.preventDefault();const p=parseDate($('yin').value);$('yin').value='';if(!p){$('yin').placeholder='Try 1914 or 28 Jun 1914';return}stopIf();setDate({y:p.y,m:p.m??date.m,d:p.d??date.d});$('yin').blur()});
-document.addEventListener('keydown',e=>{if(e.target.matches('input'))return;if(window.Game&&Game.on&&/Arrow|^ $/.test(e.key))return;
-  if(e.key==='ArrowRight'){e.preventDefault();stopIf();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();stopIf();step(-1)}
-  else if(e.key===' '&&!e.target.matches('button')){e.preventDefault();togglePlay()}else if(e.key==='+'||e.key==='=')$('zin').click();else if(e.key==='-')$('zout').click();
-  else if(e.key==='/'){e.preventDefault();$('q').focus()}else if(e.key==='Escape'){closeLayers();closeWars()}});
-addEventListener('resize',resize);
-function fromHash(){const m=location.hash.match(/^#year-(bc)?(\d+)$/);return m?(m[1]?-m[2]:+m[2]):null}
-addEventListener('hashchange',()=>{const y=fromHash();if(y!=null&&y!==date.y)setDate({...date,y})});
-function buildTimeline(){
-  $('bar').innerHTML=ERAS.map(e=>`<i style="flex:${yearToPos(e[2]+1)-yearToPos(e[1])};background:${e[3]}" title="${e[0]}"></i>`).join('');
-  const marks=[[-10000,'10k BC',1],[-3400,'3400 BC',0],[-1000,'1000 BC',1],[1,'1 CE',0],[1000,'1000',1],[1500,'1500',0],[1800,'1800',1],[1886,'1886',1],[1914,'1914',0],[1945,'1945',1],[2024,'2024',0]];
-  $('ticks').innerHTML=marks.map(([y,l,m])=>`<span class="${m?'m':''}" style="left:${yearToPos(y)/100}%">${l}</span>`).join('');
-}
-$('ystep').style.display='none';
-$('toPlay').onclick=()=>{stopIf();closeWars();window.Game&&Game.pick()};
-/* What game.js needs from the map page. */
-window.CG={get feats(){return feats},get shownK(){return shownK},get W(){return W},get H(){return H},
-  colorOf,clean,esc,fy,fk,proj,viewK,radiusPx,flagOf,flyToFeat,closeInfo,redraw,setDate,showDate,
-  pushData:a=>pushData(a),setSel:n=>{sel=n?{n}:null;styleLayers()}};
-W=innerWidth;H=innerHeight;resize();
-Promise.all([fetch('data/index.json').then(r=>r.json()),fetch('data/land.json').then(r=>r.json()),fetch('data/capitals.json').then(r=>r.json())]).then(([idx,l,cp])=>{
-  chunks=idx.chunks;NM=idx.names;CAPS=cp;landFC={type:'Feature',properties:{},geometry:{type:'MultiPolygon',coordinates:l.map(p=>p.map(decRing))}};
-  buildTimeline();
-  fetch('data/wars.json').then(r=>r.json()).then(j=>{WARS=j.wars;refresh()}).catch(()=>{WARS=[];updateSub()});
-  try{makeMap()}catch(e){$('load').textContent='This browser cannot show the 3D map (WebGL is turned off or not supported).';return}
-  const hy=fromHash();setDate({...date,y:hy??1914});
-}).catch(()=>{$('load').textContent='Could not load the map data. Try reloading the page.'});
-if(document.fonts)document.fonts.ready.then(redraw);
-}
-</script>
+<script src="js/app.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
