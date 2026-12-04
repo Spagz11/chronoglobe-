@@ -10,7 +10,7 @@ no year 0), which is the app's numbering too. Dates less precise than a year are
 Run from the repository root:  python3 build/wikidata.py      (answers are cached in build/.wikidata-cache/)
 Data: Wikidata (CC0). Flag images: Wikimedia Commons (mostly public domain; see each file's page).
 """
-import datetime, hashlib, io, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime, hashlib, io, json, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 from PIL import Image
 
 UA = 'chronoglobe-build/0.2 (https://github.com/Spagz11/chronoglobe-)'
@@ -84,6 +84,7 @@ for q in qids:
     for c in claims(e, 'P41'):
         s, sv = qual(c, 'P580', False); t, tv = qual(c, 'P582', True)
         f = c['mainsnak']['datavalue']['value'].replace(' ', '_')
+        if re.search(r'fictitious|fictional|hypothetical|proposed|imaginary|fantasy', f, re.I): continue  # not a flag actually in use
         dated = int('qualifiers' in c and ('P580' in c['qualifiers'] or 'P582' in c['qualifiers']))
         rec['flag'].append([f, s, t, dated, int(sv or tv)])
         if dated and not (sv or tv): flag_files.add(f)
