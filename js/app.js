@@ -269,7 +269,7 @@ function draw(){
   const capDrawn=showCaps?drawCaps(boxes,S):[];
   if(showLabels)labels(boxes,S);
   if(showFlags)drawFlags(boxes,capDrawn);
-  if(showBats)drawBats();
+  if(showBats)drawBats(boxes);
   if(showWars)drawWars(S,boxes);
 }
 let capPts=[];
@@ -317,13 +317,13 @@ function drawWars(S,boxes=[]){
 }
 /* Battles: small amber diamonds for battles in the 12 months up to the current date (older = fainter). */
 let batPts=[];
-function drawBats(){
+function drawBats(boxes=[]){
   batPts=[];if(!batsNow.length)return;const k=shownK,k0=K(date.y===1?-1:date.y-1,date.m+1,date.d),kz=viewK(),r=kz<2?4:kz<4?5:6;
   for(const b of batsNow){const p=proj([b[5],b[6]]);if(!p||p[0]<-8||p[0]>W+8||p[1]<-8||p[1]>H+8)continue;
     const age=Math.max(0,Math.min(1,(k-b[4])/Math.max(1,k-k0)));ctx.globalAlpha=1-age*.65;batPts.push([p[0],p[1],b]);
     ctx.beginPath();ctx.moveTo(p[0],p[1]-r);ctx.lineTo(p[0]+r,p[1]);ctx.lineTo(p[0],p[1]+r);ctx.lineTo(p[0]-r,p[1]);ctx.closePath();
     ctx.fillStyle=b===selBat?'#2f7de1':b[2]==='n'?'#3fa7d6':'#f29d38';ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='rgba(0,0,0,.55)';ctx.stroke();
-    if(kz>=5){ctx.globalAlpha=1;ctx.font='600 11px Figtree,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(b[0],p[0]+r+3,p[1]);ctx.fillStyle='#ffe2b8';ctx.fillText(b[0],p[0]+r+3,p[1])}}
+    if(kz>=5&&age<.5){ctx.globalAlpha=1;ctx.font='600 11px Figtree,sans-serif';const tw=ctx.measureText(b[0]).width,lb=[p[0]+r+2,p[1]-7,p[0]+r+5+tw,p[1]+7];if(lb[2]>W-60||boxes.some(o=>lb[0]<o[2]&&lb[2]>o[0]&&lb[1]<o[3]&&lb[3]>o[1])){ctx.globalAlpha=1;continue}boxes.push(lb);ctx.textAlign='left';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(0,0,0,.7)';ctx.strokeText(b[0],p[0]+r+3,p[1]);ctx.fillStyle='#ffe2b8';ctx.fillText(b[0],p[0]+r+3,p[1])}}
   ctx.globalAlpha=1;
 }
 function labels(boxes,S){
