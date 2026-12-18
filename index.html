@@ -36,6 +36,7 @@
 <div id="map" aria-label="Interactive historical world map. Drag to move, pinch or scroll to zoom."></div>
 <canvas id="ov" class="layer" aria-hidden="true"></canvas>
 <div id="load"><div class="spin"></div><span>Loading the world…</span></div>
+<div id="prog" aria-hidden="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <div id="top">
@@ -63,7 +64,7 @@
     <div class="tiles" id="baseSeg"><button data-v="sat"><i class="sw sat"></i>Satellite</button><button data-v="atlas"><i class="sw atlas"></i>Atlas</button></div>
     <h3>View</h3>
     <div class="seg full" id="projSeg"><button data-v="globe">Globe</button><button data-v="flat">Flat map</button></div>
-    <div class="seg full" id="fillSeg"><button data-v="colour">Coloured nations</button><button data-v="none">Borders only</button></div>
+    <div class="seg full" id="fillSeg"><button data-v="colour">Colours</button><button data-v="none">Borders only</button></div>
     <h3>Show on the map</h3>
     <label class="sw-row"><span>Names</span><input type="checkbox" id="lblChk" checked></label>
     <label class="sw-row"><span>Capitals</span><input type="checkbox" id="capChk" checked></label>
@@ -72,13 +73,21 @@
     <label class="sw-row"><span>Battles <small>past 12 months</small></span><input type="checkbox" id="batChk" checked></label>
     <label class="sw-row"><span>3D terrain</span><input type="checkbox" id="terChk"></label>
     <label class="sw-row"><span>Capitals &amp; flags from Wikidata</span><input type="checkbox" id="wdChk" checked></label>
+    <h3>Key</h3>
+    <ul class="legend">
+      <li><i class="lg-cap"></i>Capital <small>(dashed: no dates recorded)</small></li>
+      <li><i class="lg-dep"></i>Capital of a colony or territory</li>
+      <li><i class="lg-war"></i>War</li>
+      <li><i class="lg-bat"></i>Battle <i class="lg-nav"></i>Naval battle</li>
+      <li><i class="lg-emp"></i>Empire outline; its members share its colour</li>
+      <li><i class="lg-rel"></i>Alliance or other relation</li>
+    </ul>
   </div>
   <div id="warp" class="card panel" role="dialog" aria-label="Wars at this date"></div>
 </div>
 
 <div id="tl" class="card sheet">
   <button id="grab" aria-label="Show or hide timeline options" aria-expanded="true"><span></span></button>
-  <div class="mode"><div class="seg" role="group" aria-label="Mode"><button aria-pressed="true">Explore history</button><button id="toPlay" aria-pressed="false">Play a nation</button></div></div>
   <div id="tlhead">
     <button id="prev" class="round" aria-label="Step back"><svg><use href="#i-prev"/></svg></button>
     <button id="play" class="round" aria-label="Play through time"><svg id="pico"><use href="#i-play"/></svg></button>
@@ -99,14 +108,6 @@
   </div>
 </div>
 
-<div id="game" class="card sheet" hidden>
-  <div class="mode"><div class="seg" role="group" aria-label="Mode"><button id="gExit" aria-pressed="false">Explore history</button><button aria-pressed="true">Play a nation</button></div><span class="gbadge">Alternate history · game</span></div>
-  <div id="ghead"><span id="gflag"></span><div id="gtitle"><div id="gname"></div><div id="gsub"></div></div><button id="endTurn" class="pill solid">End turn</button></div>
-  <div id="gstats"></div>
-  <div id="gtabs" class="seg"><button data-v="act">Decisions</button><button data-v="dip">Diplomacy</button><button data-v="war">War</button><button data-v="news">News</button></div>
-  <div id="gbody"></div>
-</div>
-
 <div id="modal" hidden><div class="scrim" data-close></div><div class="card dialog" role="dialog" aria-modal="true" aria-labelledby="mtitle"><button class="x" data-close aria-label="Close">×</button><div id="mbody"></div></div></div>
 <div id="tip" class="card"></div>
 
@@ -117,9 +118,9 @@
     <li><b>Drag the timeline</b> or press ▶ to watch borders change.</li>
     <li><b>Tap a nation</b> for its capital, flag and story; <b>tap ⚔</b> to see the wars going on.</li>
     <li><b>Search</b> for any empire, kingdom or war.</li>
-    <li><b>Play a nation</b> to rewrite history yourself (clearly marked as a game).</li>
+    <li><b>Zoom in</b> for sharper borders, and press the mountain button for 3D terrain.</li>
   </ul>
-  <div class="row"><button class="pill solid" data-close>Start exploring</button><button class="pill" id="wPlay">Play a nation</button></div>
+  <div class="row"><button class="pill solid" data-close>Start exploring</button></div>
 </template>
 <template id="aboutT">
   <h2 id="mtitle">Sources &amp; help</h2>
@@ -139,6 +140,5 @@
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/maplibre-gl.js"></script>
 <script src="js/app.js"></script>
-<script src="game.js"></script>
 </body>
 </html>

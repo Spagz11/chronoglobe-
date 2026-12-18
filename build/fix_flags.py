@@ -29,7 +29,7 @@ def prev_day(k):
     return K(p.year, p.month, p.day)
 
 changed = 0
-for path in sorted(glob.glob('data/c[0-9]*.json')):
+for path in sorted(glob.glob('data/c[0-9]*.json') + glob.glob('data/hi/c[0-9]*.json')):
     rows = json.load(open(path))
     out = []
     for r in rows:
